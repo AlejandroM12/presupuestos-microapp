@@ -11,6 +11,60 @@ import type {
 
 const API_BASE = "https://api.mercadopago.com";
 
+/** Forma común de `Payment.get` y de cada resultado de `Payment.search`. */
+interface PaymentResponse {
+  id?: number | string;
+  status?: string;
+  external_reference?: string;
+  transaction_amount?: number;
+  currency_id?: string;
+  payer?: { email?: string };
+}
+
+function toGatewayPayment(p: PaymentResponse): GatewayPayment | null {
+  if (!p.id) return null;
+  return {
+    id: String(p.id),
+    status: p.status ?? "pending",
+    externalReference: p.external_reference ?? null,
+    amount: Number(p.transaction_amount ?? 0),
+    currency: p.currency_id ?? "ARS",
+    payerEmail: p.payer?.email ?? null,
+    subscriptionId:
+      (p as { metadata?: { preapproval_id?: string } }).metadata?.preapproval_id ?? null,
+  };
+}
+
+interface AuthorizedPaymentBody {
+  id?: number | string;
+  preapproval_id?: string;
+  external_reference?: string | number | null;
+  transaction_amount?: string | number;
+  currency_id?: string;
+  status?: string;
+  payment?: { id?: number | string; status?: string } | null;
+}
+
+function toGatewayAuthorizedPayment(body: AuthorizedPaymentBody): GatewayAuthorizedPayment | null {
+  if (body.id === undefined || body.id === null) return null;
+  const nested = body.payment;
+  return {
+    id: String(body.id),
+    preapprovalId: body.preapproval_id ?? null,
+    externalReference:
+      body.external_reference === undefined || body.external_reference === null
+        ? null
+        : String(body.external_reference),
+    amount: Number(body.transaction_amount ?? 0),
+    currency: body.currency_id ?? "ARS",
+    status: body.status ?? "scheduled",
+    payment:
+      nested?.id !== undefined && nested.id !== null
+        ? { id: String(nested.id), status: nested.status ?? "pending" }
+        : null,
+  };
+}
+
 function isNotFound(error: unknown): boolean {
   return error instanceof MPNotFoundError || (error as { status?: number })?.status === 404;
 }
@@ -59,22 +113,20 @@ export class MercadoPagoSdkGateway implements PaymentGateway {
 
   async getPayment(paymentId: string): Promise<GatewayPayment | null> {
     try {
-      const p = await this.payment.get({ id: paymentId });
-      if (!p.id) return null;
-      return {
-        id: String(p.id),
-        status: p.status ?? "pending",
-        externalReference: p.external_reference ?? null,
-        amount: Number(p.transaction_amount ?? 0),
-        currency: p.currency_id ?? "ARS",
-        payerEmail: p.payer?.email ?? null,
-        subscriptionId:
-          (p as { metadata?: { preapproval_id?: string } }).metadata?.preapproval_id ?? null,
-      };
+      return toGatewayPayment(await this.payment.get({ id: paymentId }));
     } catch (error) {
       if (isNotFound(error)) return null;
       throw error;
     }
+  }
+
+  async searchPaymentsByReference(externalReference: string): Promise<GatewayPayment[]> {
+    const response = await this.payment.search({
+      options: { external_reference: externalReference, sort: "date_created", criteria: "desc" },
+    });
+    return (response.results ?? [])
+      .map(toGatewayPayment)
+      .filter((p): p is GatewayPayment => p !== null);
   }
 
   async createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession> {
@@ -138,32 +190,28 @@ export class MercadoPagoSdkGateway implements PaymentGateway {
     if (!response.ok) {
       throw new Error(`Mercado Pago authorized_payments: HTTP ${response.status}`);
     }
-    const body = (await response.json()) as {
-      id?: number | string;
-      preapproval_id?: string;
-      external_reference?: string | number | null;
-      transaction_amount?: string | number;
-      currency_id?: string;
-      status?: string;
-      payment?: { id?: number | string; status?: string } | null;
-    };
-    if (body.id === undefined || body.id === null) return null;
-    const nested = body.payment;
-    return {
-      id: String(body.id),
-      preapprovalId: body.preapproval_id ?? null,
-      externalReference:
-        body.external_reference === undefined || body.external_reference === null
-          ? null
-          : String(body.external_reference),
-      amount: Number(body.transaction_amount ?? 0),
-      currency: body.currency_id ?? "ARS",
-      status: body.status ?? "scheduled",
-      payment:
-        nested?.id !== undefined && nested.id !== null
-          ? { id: String(nested.id), status: nested.status ?? "pending" }
-          : null,
-    };
+    return toGatewayAuthorizedPayment((await response.json()) as AuthorizedPaymentBody);
+  }
+
+  async listAuthorizedPayments(preapprovalId: string): Promise<GatewayAuthorizedPayment[]> {
+    const response = await fetch(
+      `${API_BASE}/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${this.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (response.status === 404) return [];
+    if (!response.ok) {
+      throw new Error(`Mercado Pago authorized_payments/search: HTTP ${response.status}`);
+    }
+    const body = (await response.json()) as { results?: AuthorizedPaymentBody[] };
+    return (body.results ?? [])
+      .map(toGatewayAuthorizedPayment)
+      .filter((p): p is GatewayAuthorizedPayment => p !== null);
   }
 
   async cancelSubscription(subscriptionId: string): Promise<void> {

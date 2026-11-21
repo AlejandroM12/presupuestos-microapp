@@ -31,6 +31,7 @@ export class FakeGateway implements PaymentGateway {
   remoteSubscriptions = new Map<string, GatewaySubscription>();
   cancelled: string[] = [];
   failCreate = false;
+  failSearch = false;
 
   async createPreference(input: CreatePreferenceInput): Promise<CheckoutSession> {
     if (this.failCreate) throw new Error("falla simulada");
@@ -43,6 +44,16 @@ export class FakeGateway implements PaymentGateway {
 
   async getPayment(id: string) {
     return this.payments.get(id) ?? null;
+  }
+
+  async searchPaymentsByReference(externalReference: string) {
+    if (this.failSearch) throw new Error("falla simulada de consulta");
+    return [...this.payments.values()].filter((p) => p.externalReference === externalReference);
+  }
+
+  async listAuthorizedPayments(preapprovalId: string) {
+    if (this.failSearch) throw new Error("falla simulada de consulta");
+    return [...this.authorizedPayments.values()].filter((a) => a.preapprovalId === preapprovalId);
   }
 
   async createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession> {

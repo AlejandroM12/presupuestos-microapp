@@ -90,6 +90,34 @@ test.describe("pagos (sin credenciales de Mercado Pago)", () => {
     await expect(page).toHaveURL(/\/ingresar/);
   });
 
+  test("volver con status=success sin un pago registrado nunca muestra el acceso como activado", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/registro?next=/dashboard");
+    await page
+      .getByLabel("Email")
+      .fill(`result-${Date.now()}-${Math.floor(Math.random() * 1e6)}@e2e.example`);
+    await page.getByLabel("Contraseña").fill("clave-e2e-segura-1");
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await page.waitForURL((url) => url.pathname === "/dashboard");
+
+    for (const kind of ["pack", "pro"]) {
+      await page.goto(`/pago/resultado?kind=${kind}&status=success&payment_id=1`);
+      const card = page.getByTestId("payment-result");
+      await expect(card).toHaveAttribute("data-state", "error");
+      await expect(
+        card.getByRole("heading", { name: "No pudimos confirmar el estado" }),
+      ).toBeVisible();
+      await expect(
+        card.getByRole("button", { name: "Volver a consultar el estado" }),
+      ).toBeVisible();
+      await expect(page.getByText("activado")).toHaveCount(0);
+    }
+    await context.close();
+  });
+
   test("el botón de compra en el editor lleva al registro si no hay sesión", async ({
     page,
     isMobile,

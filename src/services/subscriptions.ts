@@ -309,6 +309,15 @@ export async function currentSubscription(userId: string) {
   });
 }
 
+/** Último cobro registrado de una suscripción (primer cobro o renovación). */
+export async function latestSubscriptionCharge(subscriptionId: string) {
+  return db.payment.findFirst({
+    where: { subscriptionId },
+    orderBy: { createdAt: "desc" },
+    select: { status: true },
+  });
+}
+
 export async function paymentHistory(userId: string, take = 20) {
   return db.payment.findMany({
     where: { userId },

@@ -84,10 +84,14 @@ export interface CreateSubscriptionInput {
 export interface PaymentGateway {
   createPreference(input: CreatePreferenceInput): Promise<CheckoutSession>;
   getPayment(paymentId: string): Promise<GatewayPayment | null>;
+  /** Pagos asociados a nuestra referencia externa (conciliación cuando se perdió el webhook). */
+  searchPaymentsByReference(externalReference: string): Promise<GatewayPayment[]>;
   createSubscription(input: CreateSubscriptionInput): Promise<CheckoutSession>;
   getSubscription(subscriptionId: string): Promise<GatewaySubscription | null>;
   /** Cuota recurrente notificada por el tema `subscription_authorized_payment`. */
   getAuthorizedPayment(authorizedPaymentId: string): Promise<GatewayAuthorizedPayment | null>;
+  /** Cuotas de una suscripción (conciliación del primer cobro cuando se perdió el webhook). */
+  listAuthorizedPayments(preapprovalId: string): Promise<GatewayAuthorizedPayment[]>;
   cancelSubscription(subscriptionId: string): Promise<void>;
 }
 

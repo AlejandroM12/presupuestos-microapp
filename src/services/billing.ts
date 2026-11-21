@@ -261,3 +261,203 @@ export async function latestPackPayment(userId: string) {
     orderBy: { createdAt: "desc" },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Conciliación: recupera pagos aprobados cuando el webhook se perdió o la persona nunca volvió.
+// Siempre se consulta el estado real a Mercado Pago por NUESTRA referencia externa (generada
+// por el servidor y única por intento); nunca se otorga acceso por parámetros de URL.
+// ---------------------------------------------------------------------------
+
+const RECONCILE_MIN_AGE_MS = 3 * 60 * 1000;
+const PACK_RECONCILE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+/** Coincide con el vencimiento de intentos de suscripción abandonados (expireStaleSubscriptions). */
+const PRO_RECONCILE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface ReconcileResult {
+  checked: number;
+  /** Compras o activaciones otorgadas o actualizadas por la conciliación. */
+  applied: number;
+  failed: number;
+}
+
+/** Los pagos aprobados o reembolsados se aplican al final: su estado debe prevalecer. */
+function approvedLast<T extends { status: string }>(payments: T[]): T[] {
+  const rank = (p: T) => {
+    const s = mapPaymentStatus(p.status);
+    return s === "APPROVED" || s === "REFUNDED" ? 1 : 0;
+  };
+  return [...payments].sort((a, b) => rank(a) - rank(b));
+}
+
+function logReconcileFailure(scope: string, error: unknown) {
+  console.error(scope, error instanceof Error ? error.message : "unknown");
+}
+
+/** Concilia un intento de compra del Pack. Devuelve cuántos pagos cambiaron algo. */
+export async function reconcilePackPayment(row: { externalReference: string }): Promise<number> {
+  const remotes = (await requireGateway().searchPaymentsByReference(row.externalReference)).filter(
+    (p) => p.externalReference === row.externalReference,
+  );
+  let applied = 0;
+  let failure: unknown = null;
+  for (const remote of approvedLast(remotes)) {
+    try {
+      const outcome = await applyRemotePayment(remote);
+      if (outcome === "granted" || outcome === "revoked") applied += 1;
+    } catch (error) {
+      failure = error;
+      logReconcileFailure("reconcile_pack_failed", error);
+    }
+  }
+  if (failure) throw failure;
+  return applied;
+}
+
+/**
+ * Concilia los intentos del Pack sin resolver (pendientes o rechazados, porque Checkout Pro
+ * permite reintentar con otro medio de pago sobre la misma preferencia) de los últimos 30 días.
+ */
+export async function reconcilePendingPacks(
+  options: { now?: Date; limit?: number } = {},
+): Promise<ReconcileResult> {
+  const now = options.now ?? new Date();
+  const rows = await db.payment.findMany({
+    where: {
+      kind: "PREMIUM_PACK",
+      status: { in: ["PENDING", "REJECTED"] },
+      userId: { not: null },
+      createdAt: {
+        gte: new Date(now.getTime() - PACK_RECONCILE_WINDOW_MS),
+        lte: new Date(now.getTime() - RECONCILE_MIN_AGE_MS),
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: options.limit ?? 100,
+    select: { externalReference: true, userId: true },
+  });
+  const owners = new Set(
+    (
+      await db.templatePurchase.findMany({
+        where: { product: PREMIUM_PACK, userId: { in: rows.map((r) => r.userId!) } },
+        select: { userId: true },
+      })
+    ).map((p) => p.userId),
+  );
+  const pending = rows.filter((r) => !owners.has(r.userId!));
+  const result: ReconcileResult = { checked: pending.length, applied: 0, failed: 0 };
+  for (const row of pending) {
+    try {
+      result.applied += await reconcilePackPayment(row);
+    } catch {
+      result.failed += 1;
+    }
+  }
+  return result;
+}
+
+interface SubscriptionRef {
+  externalReference: string;
+  providerSubscriptionId: string | null;
+}
+
+/**
+ * Concilia el primer cobro de una suscripción: estado de la suscripción, cuotas y pagos que
+ * llevan nuestra referencia. Solo se aplican los que pertenecen a esta suscripción.
+ */
+export async function reconcileSubscriptionFirstCharge(sub: SubscriptionRef): Promise<number> {
+  const gateway = requireGateway();
+  const providerId = sub.providerSubscriptionId;
+  if (!providerId) return 0;
+
+  const remote = await gateway.getSubscription(providerId);
+  if (remote) await applyRemoteSubscription(remote);
+
+  const fromInvoices = (await gateway.listAuthorizedPayments(providerId))
+    .filter((i) => i.preapprovalId === providerId || i.externalReference === sub.externalReference)
+    .map(gatewayPaymentFromAuthorized)
+    .filter((p): p is GatewayPayment => p !== null);
+  const fromPayments = (await gateway.searchPaymentsByReference(sub.externalReference)).filter(
+    (p) => p.externalReference === sub.externalReference,
+  );
+  const unique = new Map<string, GatewayPayment>();
+  for (const p of [...fromInvoices, ...fromPayments]) unique.set(p.id, p);
+
+  let applied = 0;
+  let failure: unknown = null;
+  for (const payment of approvedLast([...unique.values()])) {
+    try {
+      const outcome = await applyRemoteSubscriptionPayment(payment);
+      if (outcome === "activated" || outcome === "renewed") applied += 1;
+    } catch (error) {
+      failure = error;
+      logReconcileFailure("reconcile_subscription_charge_failed", error);
+    }
+  }
+  if (failure) throw failure;
+  return applied;
+}
+
+/** Suscripciones autorizadas o pendientes que todavía no tienen un primer cobro aprobado. */
+export async function reconcilePendingFirstCharges(
+  options: { now?: Date; limit?: number } = {},
+): Promise<ReconcileResult> {
+  const now = options.now ?? new Date();
+  const subs = await db.subscription.findMany({
+    where: {
+      status: { in: ["PENDING", "ACTIVE"] },
+      currentPeriodEnd: null,
+      providerSubscriptionId: { not: null },
+      userId: { not: null },
+      createdAt: { gte: new Date(now.getTime() - PRO_RECONCILE_WINDOW_MS) },
+    },
+    orderBy: { createdAt: "desc" },
+    take: options.limit ?? 50,
+    select: { externalReference: true, providerSubscriptionId: true },
+  });
+  const result: ReconcileResult = { checked: subs.length, applied: 0, failed: 0 };
+  for (const sub of subs) {
+    try {
+      result.applied += await reconcileSubscriptionFirstCharge(sub);
+    } catch (error) {
+      result.failed += 1;
+      logReconcileFailure("reconcile_first_charge_failed", error);
+    }
+  }
+  return result;
+}
+
+/**
+ * Conciliación a pedido de la propia persona (página de resultado): solo sus intentos más
+ * recientes, consultando siempre al proveedor. Devuelve false si la consulta falló.
+ */
+export async function reconcileUserPurchase(
+  userId: string,
+  kind: "pack" | "pro",
+): Promise<boolean> {
+  try {
+    if (kind === "pack") {
+      const row = await db.payment.findFirst({
+        where: { userId, kind: "PREMIUM_PACK", status: { in: ["PENDING", "REJECTED"] } },
+        orderBy: { createdAt: "desc" },
+        select: { externalReference: true },
+      });
+      if (row) await reconcilePackPayment(row);
+    } else {
+      const sub = await db.subscription.findFirst({
+        where: {
+          userId,
+          status: { in: ["PENDING", "ACTIVE"] },
+          currentPeriodEnd: null,
+          providerSubscriptionId: { not: null },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { externalReference: true, providerSubscriptionId: true },
+      });
+      if (sub) await reconcileSubscriptionFirstCharge(sub);
+    }
+    return true;
+  } catch (error) {
+    logReconcileFailure("reconcile_user_failed", error);
+    return false;
+  }
+}
