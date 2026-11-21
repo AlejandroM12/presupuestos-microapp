@@ -3,7 +3,7 @@
 Pasos exactos para completar cada configuración. **Ningún valor secreto se pega en el chat, en Git ni en comandos**: se cargan en el servidor con el script de entrada oculta:
 
 ```bash
-ssh -i ~/.ssh/atajolab_prod deploy@167.233.65.236
+ssh -i ~/.ssh/<clave> deploy@<IP-DEL-VPS>
 cd /opt/atajolab/apps/presupuestos
 ./scripts/set-secret.sh --recreate MERCADOPAGO_ACCESS_TOKEN MERCADOPAGO_WEBHOOK_SECRET
 ```

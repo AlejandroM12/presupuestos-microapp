@@ -13,7 +13,7 @@ Las imágenes se construyen en GitHub Actions (`.github/workflows/docker.yml`) y
 
 ## Inspección del VPS (hecha en modo solo lectura)
 
-Acceso: `ssh -i ~/.ssh/atajolab_prod deploy@167.233.65.236`. Hallazgos verificados:
+Acceso: `ssh -i ~/.ssh/<clave> deploy@<IP-DEL-VPS>`. Hallazgos verificados:
 
 - Ubuntu, 4 GB de RAM (~2,9 GB disponibles), disco 38 GB con 30 GB libres.
 - Puertos públicos: solo 22, 80 y 443.
@@ -21,7 +21,7 @@ Acceso: `ssh -i ~/.ssh/atajolab_prod deploy@167.233.65.236`. Hallazgos verificad
 - **Caddy no es un servicio del host: corre dentro del compose de Agendia** (red Docker `agendia-edge`), y su Caddyfile hace `import sites/*.caddy` desde `/opt/atajolab/apps/agendia/deploy/sites/`.
 - Agendia tiene su propio PostgreSQL y un servicio de backup/offsite propios: **no se reutilizan**; Presupuestos usa su propio contenedor `db` (perfil `own-db`).
 - `deploy` pertenece al grupo `docker`.
-- DNS `presupuestos.atajolab.dev` → `167.233.65.236` y certificado Let's Encrypt emitido.
+- DNS `presupuestos.atajolab.dev` → `<IP-DEL-VPS>` y certificado Let's Encrypt emitido.
 - GHCR: autenticado en el VPS (`docker login`); imágenes app y migrate en uso.
 - Caddy: `deploy/sites/presupuestos.caddy` en el compose de Agendia; reload sin reinicio.
 - Cron del usuario `deploy`: billing horario, backup 03:15 UTC, monitor cada 5 min.
@@ -33,7 +33,7 @@ Acceso: `ssh -i ~/.ssh/atajolab_prod deploy@167.233.65.236`. Hallazgos verificad
 - Red: `PROXY_NETWORK=agendia-edge` (la app se une a la red de Caddy; no publica puertos).
 - Base: servicio `db` incluido (`COMPOSE_PROFILES=own-db`), volumen propio, sin puertos publicados. Para backups, `PG_DOCKER_NETWORK=presupuestos_internal`.
 - Caddy: copiar `deploy/Caddyfile.snippet` a `/opt/atajolab/apps/agendia/deploy/sites/presupuestos.caddy` y recargar Caddy **sin reiniciarlo**. Es una modificación de una carpeta de Agendia: requiere autorización.
-- Cloudflare: crear un registro `A presupuestos → 167.233.65.236` (o el mismo tipo que use `atajolab.dev`). Si el proxy naranja está activo, usar SSL "Full (strict)". Crear el registro recién cuando la app esté levantada.
+- Cloudflare: crear un registro `A presupuestos → <IP-DEL-VPS>` (o el mismo tipo que use `atajolab.dev`). Si el proxy naranja está activo, usar SSL "Full (strict)". Crear el registro recién cuando la app esté levantada.
 
 ## Qué hace falta para ejecutar el primer despliegue
 

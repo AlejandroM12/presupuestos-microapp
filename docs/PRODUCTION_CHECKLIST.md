@@ -58,7 +58,7 @@ Estado real de cada punto, con evidencia. Estados: **Implementado**, **Probado l
 | Caddy | **Desplegado** | `sites/presupuestos.caddy`; validate + reload sin reiniciar Agendia |
 | PostgreSQL | **Desplegado** | Contenedor `presupuestos-db` (perfil `own-db`), red interna, sin puertos públicos |
 | Despliegue de la app | **Desplegado** / healthy | `presupuestos-app` Up (healthy), red `agendia-edge` |
-| DNS `presupuestos.atajolab.dev` | **Verificado en producción** | `A` → `167.233.65.236` |
+| DNS `presupuestos.atajolab.dev` | **Verificado en producción** | `A` → `<IP-DEL-VPS>` |
 | HTTPS / certificado | **Verificado en producción** | Let's Encrypt, CN=`presupuestos.atajolab.dev` |
 | Healthcheck público | **Verificado en producción** | `GET /api/health` → `{"status":"ok"}` |
 | Agendia tras el cambio | **Verificado en producción** | `https://agendia.atajolab.dev/api/health` → 200 |
