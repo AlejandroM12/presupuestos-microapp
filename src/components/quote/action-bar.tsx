@@ -82,6 +82,7 @@ export function ActionBar(p: ActionBarProps) {
       role="region"
       aria-label="Total y acciones"
       data-testid="action-bar"
+      data-tour="actions"
       className={cn(
         "z-30 border-border bg-background/95 backdrop-blur",
         "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:pb-[env(safe-area-inset-bottom)]",

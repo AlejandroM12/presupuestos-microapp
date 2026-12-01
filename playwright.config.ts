@@ -47,6 +47,8 @@ export default defineConfig({
       SALES_ENABLED: "true",
       RATE_LIMIT_LOGIN_PER_IP: "10000",
       CRON_SECRET: "e2e-cron-secret",
+      // La bienvenida de la guía no interrumpe las demás pruebas; las suyas la piden con ?tour=auto.
+      TOUR_AUTO_WELCOME: "false",
     },
     timeout: 120_000,
   },

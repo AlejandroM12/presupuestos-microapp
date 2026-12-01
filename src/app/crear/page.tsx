@@ -6,6 +6,7 @@ import { loadEntitlements } from "@/server/pro";
 import { getBusinessProfile } from "@/services/business-profile";
 import { listCustomers } from "@/services/customers";
 import { getQuote, NotFoundError, recentQuoteNumbers } from "@/services/quotes";
+import { getTourState } from "@/services/tour";
 
 export const metadata: Metadata = {
   title: "Crear presupuesto",
@@ -17,17 +18,18 @@ export const metadata: Metadata = {
 export default async function CrearPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; template?: string }>;
+  searchParams: Promise<{ id?: string; template?: string; tour?: string }>;
 }) {
   const sp = await searchParams;
   const user = await getCurrentUser();
 
   let cloud: EditorCloud | undefined;
   if (user) {
-    const [entitlements, profile, numbers] = await Promise.all([
+    const [entitlements, profile, numbers, tour] = await Promise.all([
       loadEntitlements(user.id),
       getBusinessProfile(user.id),
       recentQuoteNumbers(user.id),
+      getTourState(user.id),
     ]);
     const customers = entitlements.cloudFeatures
       ? (await listCustomers(user.id)).map((c) => ({
@@ -79,6 +81,9 @@ export default async function CrearPage({
       numbers,
       templateId: sp.template ?? null,
       notFound,
+      tour,
+      // La bienvenida automática se puede apagar por entorno (pruebas); ?tour=auto la fuerza.
+      autoTour: process.env.TOUR_AUTO_WELCOME !== "false" || sp.tour === "auto",
     };
   } else if (sp.template) {
     cloud = {

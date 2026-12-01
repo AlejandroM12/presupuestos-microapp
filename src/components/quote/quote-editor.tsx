@@ -18,6 +18,7 @@ import {
 import { appendItems } from "@/domain/quote/groups";
 import { nextQuoteNumber } from "@/domain/quote/numbering";
 import { applyProfile, type ProfileDefaults } from "@/domain/quote/profile";
+import { TOUR_STEP_COUNT, type TourState } from "@/domain/tour";
 import { TEMPLATES } from "@/domain/templates";
 import { MAX_ITEMS, quoteSchema, type Quote, type QuoteDraft } from "@/domain/quote/schema";
 import type { QuoteItemInput } from "@/domain/quote/types";
@@ -55,6 +56,7 @@ import { ItemsTable } from "./items-table";
 import { PdfPreview } from "./pdf-preview";
 import { QuotePreview } from "./quote-preview";
 import { TotalsPanel } from "./totals-panel";
+import { HelpMenu, TourOverlay, TourResume, TourWelcome, useTour } from "./tour";
 
 type Loaded = { quote: QuoteDraft; restored: boolean; savedAt: string };
 
@@ -81,6 +83,10 @@ export interface EditorCloud {
   templateId: string | null;
   /** Se pidió un presupuesto por id pero no existe o no es del usuario. */
   notFound: boolean;
+  /** Estado de la guía de la cuenta (null = no la vio); ausente = visita anónima. */
+  tour?: TourState | null;
+  /** Mostrar la bienvenida automáticamente a cuentas que nunca vieron la guía. */
+  autoTour?: boolean;
 }
 
 /** Datos del negocio guardados en este dispositivo, aplicados a un presupuesto sin emisor. */
@@ -614,11 +620,22 @@ function EditorForm({
     />
   );
 
+  const tour = useTour({
+    initial: cloud?.tour ?? null,
+    authenticated: cloud?.tour !== undefined,
+    autoWelcome: !!cloud?.autoTour && !quoteId,
+  });
+  /** Abre lo que haga falta para que el elemento de cada paso sea visible. */
+  const prepareTourStep = useCallback((id: string) => {
+    setTab("edit");
+    if (id === "business") setBusinessOpen(true);
+  }, []);
+
   const banner = "rounded-lg border px-4 py-3 text-sm";
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-6">
           <Logo />
           <div className="flex items-center gap-2">
@@ -631,6 +648,11 @@ function EditorForm({
             >
               {savedLabel}
             </p>
+            <HelpMenu
+              inProgressStep={tour.saved?.status === "in_progress" ? tour.saved.step : null}
+              onRestart={() => tour.startAt(0)}
+              onResume={() => tour.startAt(tour.saved?.step ?? 0)}
+            />
             <Link
               href={entitlements.authenticated ? "/dashboard" : "/ingresar?next=/crear"}
               className={buttonVariants({ variant: "ghost", size: "lg" })}
@@ -1013,6 +1035,27 @@ function EditorForm({
         </aside>
       </main>
 
+      <TourWelcome open={tour.welcome} onStart={() => tour.startAt(0)} onSkip={tour.skip} />
+      {tour.active !== null && (
+        <TourOverlay
+          step={tour.active}
+          suspended={importOpen}
+          extra={tour.active === TOUR_STEP_COUNT - 1 ? usage : undefined}
+          prepare={prepareTourStep}
+          onPrev={() => tour.goTo(Math.max(0, (tour.active ?? 0) - 1))}
+          onNext={() => tour.goTo(Math.min(TOUR_STEP_COUNT - 1, (tour.active ?? 0) + 1))}
+          onSkip={tour.skip}
+          onPause={tour.pause}
+          onFinish={tour.finish}
+        />
+      )}
+      {tour.resume && (
+        <TourResume
+          step={tour.saved?.step ?? 0}
+          onResume={() => tour.startAt(tour.saved?.step ?? 0)}
+          onDismiss={tour.skip}
+        />
+      )}
       <ImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
