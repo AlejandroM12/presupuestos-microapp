@@ -32,7 +32,6 @@ export const metadata: Metadata = {
     description: siteConfig.tagline,
     images: [ogImage.url],
   },
-  icons: { icon: "/favicon.ico" },
 };
 
 export const viewport: Viewport = { themeColor: "#14213d" };

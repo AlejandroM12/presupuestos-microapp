@@ -7,3 +7,5 @@ allowBuilds:
 overrides:
   # Parche de seguridad (GHSA-7589-6fvf-x4pw) para la dependencia transitiva de Prisma.
   effect: '^3.22.1'
+  # Parche de seguridad (GHSA-ghv9-86vm-4v8m, cross-spawn 7.0.x): misma rama mayor, versión corregida.
+  cross-spawn: '^7.1.0'
