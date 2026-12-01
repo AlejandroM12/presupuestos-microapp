@@ -208,6 +208,37 @@ export function CreativoDocument({ m }: { m: PdfModel }) {
           {m.rows.map((r, i) => {
             const isLast = i === m.rows.length - 1;
             const keep = isLast && closingTextLength(m) <= CLOSING_MAX;
+            const groupHead =
+              r.groupStart && r.group ? (
+                <View
+                  style={{
+                    marginTop: 6,
+                    marginBottom: 2,
+                    paddingVertical: 3,
+                    paddingHorizontal: 6,
+                    backgroundColor: "#f3f4f6",
+                    borderLeftWidth: 2,
+                    borderLeftColor: m.accent,
+                  }}
+                >
+                  <Text style={{ fontSize: 8.5, fontWeight: 700 }}>{r.group}</Text>
+                </View>
+              ) : null;
+            const groupSub =
+              r.groupSubtotal && r.group ? (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "flex-end",
+                    paddingVertical: 3,
+                    paddingRight: 6,
+                  }}
+                >
+                  <Text style={s.muted}>
+                    Subtotal {r.group}: <Text style={{ fontWeight: 700 }}>{r.groupSubtotal}</Text>
+                  </Text>
+                </View>
+              ) : null;
             const cardEl = (
               <View style={s.card}>
                 <View style={s.cDesc}>
@@ -222,7 +253,9 @@ export function CreativoDocument({ m }: { m: PdfModel }) {
             );
             return keep ? (
               <View key={i} wrap={false}>
+                {groupHead}
                 {cardEl}
+                {groupSub}
                 <View style={s.sumWrap}>
                   <View style={s.totalBlock}>
                     <Text style={s.totalLabel}>Total {m.currency}</Text>
@@ -266,7 +299,11 @@ export function CreativoDocument({ m }: { m: PdfModel }) {
                 </View>
               </View>
             ) : (
-              <View key={i}>{cardEl}</View>
+              <View key={i} wrap={false}>
+                {groupHead}
+                {cardEl}
+                {groupSub}
+              </View>
             );
           })}
         </View>

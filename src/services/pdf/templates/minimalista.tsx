@@ -133,6 +133,8 @@ export function MinimalistaDocument({ m }: { m: PdfModel }) {
         <PaginatedTable
           gap={18}
           rows={m.rows}
+          groupOf={(r) => r}
+          groupAccent={m.accent}
           keepClosing={closingTextLength(m) <= CLOSING_MAX}
           head={
             <View style={s.tableHead}>

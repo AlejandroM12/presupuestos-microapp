@@ -373,6 +373,8 @@ export function CustomDocument({ m }: { m: PdfModel }) {
         <PaginatedTable
           gap={sp(16)}
           rows={m.rows}
+          groupOf={(r) => r}
+          groupAccent={m.accent}
           keepClosing={closingTextLength(m) <= CLOSING_MAX}
           head={
             <View style={s.head}>

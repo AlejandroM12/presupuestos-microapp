@@ -259,3 +259,48 @@ describe("estrés de paginación (50 conceptos, textos largos, USD)", () => {
     },
   );
 });
+
+describe("grupos de conceptos en el PDF", () => {
+  const grouped = (): Quote => {
+    const q = sampleQuote(4);
+    q.items = q.items.map((it, i) => ({ ...it, group: i < 2 ? "Materiales" : "Mano de obra" }));
+    return q;
+  };
+
+  it("todos los diseños muestran encabezados y subtotales por grupo", async () => {
+    for (const templateId of ["minimalista", ...PREMIUM_IDS]) {
+      const pdf = await renderQuotePdf(grouped(), {
+        ...options,
+        templateId,
+        allowCustomColor: true,
+      });
+      const text = (await extractPdfPages(pdf)).join("\n");
+      expect(text, templateId).toContain("Materiales");
+      expect(text, templateId).toContain("Mano de obra");
+      expect(text, templateId).toContain("Subtotal Materiales");
+      expect(text, templateId).toContain("Subtotal Mano de obra");
+    }
+  });
+
+  it("sin grupos el documento no cambia: no hay encabezados ni subtotales de grupo", async () => {
+    const text = (await extractPdfPages(await renderQuotePdf(sampleQuote(4), options))).join("\n");
+    expect(text).not.toContain("Subtotal Materiales");
+    const model = buildPdfModel(sampleQuote(4), options);
+    expect(model.rows.every((r) => r.group === undefined)).toBe(true);
+  });
+
+  it("precios con tres decimales no se redondean al mostrarlos", () => {
+    const q = sampleQuote(1);
+    q.items = [{ ...q.items[0], unitPrice: "12.345", quantity: "3", discountPercent: "0" }];
+    const model = buildPdfModel(q, options);
+    expect(model.rows[0].unitPrice).toContain("12,345");
+    expect(model.rows[0].amount).toContain("37,04");
+  });
+
+  it("con 200 conceptos agrupados el PDF se genera y pagina", async () => {
+    const q = sampleQuote(200);
+    q.items = q.items.map((it, i) => ({ ...it, group: i < 120 ? "Materiales" : "Servicios" }));
+    const pdf = await renderQuotePdf(q, options);
+    expect(pageCount(pdf)).toBeGreaterThan(3);
+  }, 60_000);
+});

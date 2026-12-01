@@ -135,6 +135,8 @@ model QuoteItem {
   unit            String
   unitPrice       Decimal @db.Decimal(18, 4)
   discountPercent Decimal @default(0) @db.Decimal(7, 4)
+  /// Grupo opcional del concepto (Materiales, Mano de obra…). Vacío = sin grupo.
+  groupLabel      String  @default("")
   /// Importe de la línea ya calculado y redondeado a 2 decimales.
   amount          Decimal @db.Decimal(18, 2)
 

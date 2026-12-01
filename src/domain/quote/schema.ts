@@ -57,6 +57,8 @@ export const quoteItemSchema = z.object({
     const n = parseDecimal(v);
     return n !== null && n.greaterThanOrEqualTo(0) && n.lessThanOrEqualTo(100);
   }, "El descuento debe estar entre 0 y 100"),
+  /** Grupo opcional (Materiales, Mano de obra…). Vacío = sin grupo; los presupuestos viejos no lo tienen. */
+  group: text(60).default(""),
 });
 
 const nonNegativeDecimal = (label: string) =>

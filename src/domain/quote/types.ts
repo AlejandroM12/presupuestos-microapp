@@ -22,6 +22,8 @@ export interface QuoteItemInput {
   unitPrice: string;
   /** Porcentaje de descuento del concepto (0 a 100). */
   discountPercent: string;
+  /** Grupo opcional; vacío o ausente = sin grupo. */
+  group?: string;
 }
 
 export interface AdjustmentInput {

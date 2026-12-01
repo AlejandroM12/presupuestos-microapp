@@ -76,6 +76,7 @@ function buildData(quote: Quote) {
       unit: item.unit,
       unitPrice: dbDecimal(item.unitPrice),
       discountPercent: dbDecimal(item.discountPercent),
+      groupLabel: item.group ?? "",
       amount: totals.lines[position].amount,
     })),
   };
@@ -108,6 +109,7 @@ export function rowToDraft(row: QuoteRow): QuoteDraft {
       unit: i.unit,
       unitPrice: trimDecimal(i.unitPrice),
       discountPercent: trimDecimal(i.discountPercent),
+      group: i.groupLabel,
     })),
     globalDiscount: { type: kindIn(row.discountKind), value: trimDecimal(row.discountValue) },
     surcharge: { type: kindIn(row.surchargeKind), value: trimDecimal(row.surchargeValue) },

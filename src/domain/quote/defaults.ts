@@ -21,6 +21,7 @@ export function emptyItem(): QuoteItemInput {
     unit: "Unidad",
     unitPrice: "0",
     discountPercent: "0",
+    group: "",
   };
 }
 

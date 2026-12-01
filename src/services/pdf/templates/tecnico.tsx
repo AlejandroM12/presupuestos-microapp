@@ -183,6 +183,8 @@ export function TecnicoDocument({ m }: { m: PdfModel }) {
         <PaginatedTable
           gap={14}
           rows={m.rows.map((r, i) => ({ r, i }))}
+          groupOf={({ r }) => r}
+          groupAccent={m.accent}
           keepClosing={closingTextLength(m) <= CLOSING_MAX}
           head={
             <View style={s.thead}>
