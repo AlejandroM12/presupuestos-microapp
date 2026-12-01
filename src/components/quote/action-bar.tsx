@@ -90,11 +90,11 @@ export function ActionBar(p: ActionBarProps) {
       )}
     >
       <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-2 sm:px-6">
-        <div className="min-w-0 shrink-0" data-testid="bar-total">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="min-w-0 flex-1 sm:flex-none sm:shrink-0" data-testid="bar-total">
+          <p className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             Total {p.currency} · {p.count} concepto{p.count === 1 ? "" : "s"}
           </p>
-          <p className="font-mono text-lg font-semibold leading-tight text-ink sm:text-xl">
+          <p className="truncate font-mono text-base font-semibold leading-tight text-ink sm:text-xl">
             {formatMoney(p.total, p.currency)}
           </p>
         </div>
@@ -105,11 +105,11 @@ export function ActionBar(p: ActionBarProps) {
         >
           {p.usage}
         </p>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button
             type="button"
             size="lg"
-            className="h-11 px-4 lg:h-10"
+            className="h-11 px-3 sm:px-4 lg:h-10"
             aria-label={downloadLabel}
             disabled={p.busy || p.downloadDisabled}
             onClick={p.onDownload}
