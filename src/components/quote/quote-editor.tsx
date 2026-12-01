@@ -232,7 +232,16 @@ function EditorForm({
   const deferredRaw = useDeferredValue(values);
   // Las filas agregadas pero sin completar no cuentan para validar, previsualizar ni exportar.
   const deferred = useMemo(
-    () => ({ ...deferredRaw, items: withoutBlankItems(deferredRaw.items ?? []) }),
+    () => ({
+      ...deferredRaw,
+      // El título es opcional: la vista previa usa el sugerido igual que la descarga.
+      title: deferredRaw.title?.trim()
+        ? deferredRaw.title
+        : deferredRaw.customer?.name?.trim()
+          ? `Presupuesto para ${deferredRaw.customer.name.trim()}`
+          : "Presupuesto",
+      items: withoutBlankItems(deferredRaw.items ?? []),
+    }),
     [deferredRaw],
   );
 

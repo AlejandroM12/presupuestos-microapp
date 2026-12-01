@@ -493,6 +493,30 @@ test.describe("editor: vista previa por páginas", () => {
   });
 });
 
+test.describe("editor: vista previa PDF y título", () => {
+  for (const custom of [false, true]) {
+    test(`las páginas del PDF se ven con título ${custom ? "propio" : "automático"}`, async ({
+      page,
+    }) => {
+      await page.goto("/crear");
+      await page.getByLabel("Nombre comercial").fill("Electro Prueba");
+      await page.getByLabel("Nombre", { exact: true }).fill("Cliente de prueba");
+      if (custom) await page.getByLabel("Título").fill("Cambio de tablero");
+      await page.locator("#item-0-desc").fill("Tablero");
+      await page.locator("#item-0-price").fill("1000");
+      if (await page.getByRole("tab", { name: "Vista previa" }).isVisible())
+        await page.getByRole("tab", { name: "Vista previa" }).click();
+      await page.getByRole("button", { name: "Páginas del PDF" }).click();
+      await expect(page.getByAltText("Página 1 de la vista previa")).toBeVisible({
+        timeout: 45_000,
+      });
+      await expect(
+        page.getByText("Completá los datos obligatorios para ver la vista previa."),
+      ).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("editor: planes y descarga", () => {
   test("electricista: 25 materiales importados, grupos, descarga PDF y WhatsApp (cuenta gratuita)", async ({
     page,
