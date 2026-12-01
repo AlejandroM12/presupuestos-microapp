@@ -59,7 +59,11 @@ describe.runIf(process.env.PDF_MARKETING_DIR)("PDF de muestra para marketing", (
     ].map(([description, unitPrice]) => ({ ...emptyItem(), description, unitPrice }));
     writeFileSync(
       path.join(dir, "video-minimalista.pdf"),
-      await renderQuotePdf(quoteSchema.parse(quote), { templateId: "minimalista", showBrand: true, allowCustomColor: false }),
+      await renderQuotePdf(quoteSchema.parse(quote), {
+        templateId: "minimalista",
+        showBrand: true,
+        allowCustomColor: false,
+      }),
     );
 
     // Video v2: presupuesto más completo, con todo lo que permite el plan gratuito (logo, descripción,
@@ -69,7 +73,8 @@ describe.runIf(process.env.PDF_MARKETING_DIR)("PDF de muestra para marketing", (
     v2.issuer.logo = demoLogo("copo");
     v2.customer.name = "Lucía Fernández";
     v2.title = "Reparación de aire acondicionado split";
-    v2.description = "Equipo que no enfría y pierde agua. Incluye diagnóstico, repuestos y limpieza completa.";
+    v2.description =
+      "Equipo que no enfría y pierde agua. Incluye diagnóstico, repuestos y limpieza completa.";
     v2.items = [
       ["Diagnóstico y visita técnica", "14500"],
       ["Carga de gas refrigerante R410A", "30400"],
@@ -80,7 +85,11 @@ describe.runIf(process.env.PDF_MARKETING_DIR)("PDF de muestra para marketing", (
     v2.paymentTerms = "Al finalizar el servicio (efectivo o transferencia)";
     writeFileSync(
       path.join(dir, "video-minimalista-v2.pdf"),
-      await renderQuotePdf(quoteSchema.parse(v2), { templateId: "minimalista", showBrand: true, allowCustomColor: false }),
+      await renderQuotePdf(quoteSchema.parse(v2), {
+        templateId: "minimalista",
+        showBrand: true,
+        allowCustomColor: false,
+      }),
     );
     writeFileSync(
       path.join(dir, "logo-demo.png"),

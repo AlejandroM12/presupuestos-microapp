@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>portada-tiktok-lanzamiento-01</title>
+<!--
+  Portada del primer video de TikTok. Dos composiciones: ?v=story (1080×1920) y ?v=profile (1080×1440, 3:4).
+  El documento es el PDF REAL de la plantilla gratuita Minimalista usado en el video v2.
+  Zona segura (story): título y elementos clave entre y=300 y y=1640 (el recorte 3:4 de la cuadrícula
+  del perfil conserva y=240–1680) y entre x=80 y x=1000.
+-->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../assets/fonts/inter-latin-400-normal.woff)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../assets/fonts/inter-latin-700-normal.woff)}
+@font-face{font-family:Bricolage;font-weight:700;src:url(../../assets/fonts/bricolage-grotesque-latin-700-normal.woff)}
+:root{--navy:#14213d;--orange:#f08a3c;--cta:#d9480f}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:var(--navy);font-family:Inter,sans-serif;color:#fff}
+body.story{width:1080px;height:1920px}
+body.profile{width:1080px;height:1440px}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;
+  background:radial-gradient(1300px 900px at 88% 100%,rgba(240,138,60,.28),transparent 62%),radial-gradient(900px 700px at 0% 0%,rgba(255,255,255,.06),transparent 60%),var(--navy)}
+.abs{position:absolute}
+.brand{display:flex;align-items:center;gap:20px;font-family:Bricolage;font-weight:700;font-size:56px}
+.brand i{display:grid;place-items:center;width:92px;height:92px;border-radius:24px;background:rgba(255,255,255,.1)}
+.brand .lab{color:var(--orange)}
+.t{font-family:Bricolage;font-weight:700;letter-spacing:-.01em;line-height:.98;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;border-radius:999px;font-weight:700}
+.card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+.crop{position:relative;overflow:hidden;background:#fff}
+.crop img{position:absolute;left:0;width:100%;display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="abs brand" id="brand"><i><svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#f08a3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l5 5v11H5z"/><path d="M9 14h6M9 17.5h3"/></svg></i><div>Atajo<span class="lab">Lab</span> Presupuestos</div></div>
+  <div class="abs t" id="t1">Presupuestos</div>
+  <div class="abs t" id="t2" style="color:var(--orange)">en minutos</div>
+  <div class="abs pill" id="sub" style="background:var(--orange);color:#1c1204">GRATIS Y EN PDF</div>
+  <div class="abs" id="doc" style="transform-origin:50% 50%">
+    <div class="card"><div class="crop" id="crop"><img id="img" src="assets/video-minimalista-v2.png"></div></div>
+    <div id="hl" class="abs" style="border:6px solid var(--orange);border-radius:16px;box-shadow:0 0 0 10px rgba(240,138,60,.2)"></div>
+  </div>
+</div>
+<script>
+const v = new URLSearchParams(location.search).get("v") === "profile" ? "profile" : "story";
+document.body.className = v;
+const set = (id, css) => Object.assign(document.getElementById(id).style, css);
+const px = (o) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === "number" ? x + "px" : x]));
+// Documento: ancho DW; se recorta desde el encabezado hasta debajo del total
+const DW = 900, SRC_W = 1547, CROP_SRC_H = 1160;           // alto del recorte en píxeles del PNG original
+const cropH = Math.round(DW * CROP_SRC_H / SRC_W);
+const scale = DW / SRC_W;
+// Resaltado del total (coordenadas del PNG de 1547×2188)
+const HL = { x: 812, y: 1048, w: 665, h: 130 };
+// Maquetación en flujo: los títulos se ajustan al ancho útil (920 px) y todo se apila hacia abajo.
+const MAXW = 920;
+const fit = (id, text) => {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = "100px";
+  el.style.fontSize = (100 * MAXW / el.scrollWidth) + "px";
+  return el;
+};
+const start = v === "story" ? { brand: 330, title: 470, gap: 40 } : { brand: 70, title: 195, gap: 36 };
+set("brand", px({ left: 90, top: start.brand }));
+let y = start.title;
+for (const [id, text] of [["t1", "Presupuestos"], ["t2", "en minutos"]]) {
+  const el = fit(id, text);
+  el.style.left = "90px"; el.style.top = y + "px"; el.style.width = MAXW + "px";
+  y += Math.round(parseFloat(el.style.fontSize) * 0.98) + 6;
+}
+y += 26;
+set("sub", px({ left: 90, top: y, fontSize: 62, padding: "20px 44px" }));
+y += 62 + 40 + 56;
+set("doc", px({ left: 90, top: y, width: DW, transform: "rotate(-3deg)" }));
+set("crop", px({ width: DW, height: cropH }));
+set("img", px({ top: 0 }));
+set("hl", px({ left: HL.x * scale, top: HL.y * scale, width: HL.w * scale, height: HL.h * scale }));
+window.__layout = { docTop: y, docBottom: y + cropH };
+</script>
+</body>
+</html>

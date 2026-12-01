@@ -23,6 +23,10 @@ interface Props {
   previewBusy: boolean;
 }
 
+/**
+ * Diseño y color del PDF en un solo panel, junto a la vista previa. Los diseños gratuitos y
+ * premium se distinguen con una etiqueta; el aviso comercial aparece solo al elegir uno bloqueado.
+ */
 export function DesignSection({
   templateId,
   accentColor,
@@ -35,27 +39,63 @@ export function DesignSection({
 }: Props) {
   const privateSelected = privateTemplates.find((t) => t.id === templateId);
   const selected = privateSelected
-    ? {
-        id: privateSelected.id,
-        name: privateSelected.name,
-        description: privateSelected.description || "Plantilla privada de tu cuenta.",
-        accent: privateSelected.accent,
-      }
+    ? { id: privateSelected.id, name: privateSelected.name, accent: privateSelected.accent }
     : (TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0]);
   const locked = !entitlements.templates.includes(selected.id);
   const colorValue = /^#[0-9a-f]{6}$/i.test(accentColor) ? accentColor : selected.accent;
 
   return (
-    <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
-      <h2 className="font-display text-lg font-semibold text-ink">Diseño del PDF</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        Elegí cómo se ve el documento final. Los diseños con candado son parte del Pack Premium.
-      </p>
+    <section
+      aria-label="Diseño del PDF"
+      className="rounded-xl border border-border bg-white p-3"
+      data-testid="design-panel"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-semibold text-ink">
+          Diseño del PDF ·{" "}
+          <span className="font-normal text-muted-foreground">{selected.name}</span>
+        </h2>
+        <div className="flex items-center gap-2">
+          <label htmlFor="accent-color" className="text-xs font-medium text-ink">
+            Color
+          </label>
+          <input
+            id="accent-color"
+            aria-label="Color de acento"
+            type="color"
+            value={colorValue}
+            disabled={!entitlements.allowCustomColor}
+            title={
+              entitlements.allowCustomColor
+                ? "Color de acento"
+                : "Personalizar el color es parte del Pack Premium"
+            }
+            onChange={(e) => setValue("accentColor", e.target.value, { shouldDirty: true })}
+            className="h-9 w-11 cursor-pointer rounded border border-input bg-white p-1 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          {entitlements.allowCustomColor ? (
+            accentColor && (
+              <button
+                type="button"
+                className="min-h-9 text-xs text-muted-foreground underline underline-offset-2"
+                onClick={() => setValue("accentColor", "", { shouldDirty: true })}
+              >
+                Restablecer
+              </button>
+            )
+          ) : (
+            <Lock
+              className="size-3.5 text-muted-foreground"
+              aria-label="Color personalizable con el Pack Premium"
+            />
+          )}
+        </div>
+      </div>
 
       <div
         role="radiogroup"
         aria-label="Diseño del PDF"
-        className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6"
+        className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1"
       >
         {TEMPLATES.map((t) => {
           const isLocked = !entitlements.templates.includes(t.id);
@@ -66,70 +106,70 @@ export function DesignSection({
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={`${t.name}${isLocked ? " (premium)" : ""}`}
+              aria-label={`${t.name}${t.tier === "premium" ? " (premium)" : " (gratis)"}`}
               onClick={() => setValue("templateId", t.id, { shouldDirty: true })}
               className={cn(
-                "group relative rounded-lg p-1.5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
+                "w-[4.5rem] shrink-0 rounded-lg p-1 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
                 active ? "bg-ink/5 ring-2 ring-ink" : "hover:bg-muted",
               )}
             >
               <TemplateThumb template={t} />
-              <span className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-ink">
+              <span className="mt-1 flex items-center gap-0.5 text-[10px] font-medium leading-tight text-ink">
                 {t.name}
-                {isLocked && <Lock className="size-3 text-muted-foreground" aria-hidden />}
+                {isLocked && (
+                  <Lock className="size-2.5 shrink-0 text-muted-foreground" aria-hidden />
+                )}
+              </span>
+              <span
+                className={cn(
+                  "text-[9px] font-semibold uppercase tracking-wide",
+                  isLocked ? "text-brand-strong" : "text-emerald-700",
+                )}
+              >
+                {t.tier === "premium" ? (isLocked ? "Premium" : "Incluido") : "Gratis"}
               </span>
             </button>
           );
         })}
+        {privateTemplates.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={t.id === templateId}
+            onClick={() => setValue("templateId", t.id, { shouldDirty: true })}
+            className={cn(
+              "flex h-auto min-h-16 w-24 shrink-0 flex-col justify-between rounded-lg border p-2 text-left text-[11px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+              t.id === templateId
+                ? "border-ink bg-ink/5 ring-2 ring-ink"
+                : "border-border hover:bg-muted",
+            )}
+          >
+            <span
+              aria-hidden
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: t.accent }}
+            />
+            {t.name}
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Privada
+            </span>
+          </button>
+        ))}
       </div>
 
-      {privateTemplates.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold text-ink">Mis plantillas privadas</h3>
-          <div
-            role="radiogroup"
-            aria-label="Plantillas privadas"
-            className="mt-2 flex flex-wrap gap-2"
-          >
-            {privateTemplates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={t.id === templateId}
-                onClick={() => setValue("templateId", t.id, { shouldDirty: true })}
-                className={cn(
-                  "rounded-lg border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                  t.id === templateId
-                    ? "border-ink bg-ink/5 ring-2 ring-ink"
-                    : "border-border hover:bg-muted",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className="mr-2 inline-block size-2.5 rounded-full align-middle"
-                  style={{ backgroundColor: t.accent }}
-                />
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <p className="mt-4 text-sm text-muted-foreground">{selected.description}</p>
-
       {locked && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-          <Lock className="size-4 text-brand" aria-hidden />
-          <p className="min-w-0 flex-1 text-ink">
-            <strong>{selected.name}</strong> es un diseño premium. Podés ver cómo queda tu
-            presupuesto con tus datos.
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-2.5 text-xs text-ink">
+          <Lock className="size-3.5 shrink-0 text-brand" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <strong>{selected.name}</strong> es un diseño premium: podés ver cómo queda con tus
+            datos.
           </p>
           <Button
             type="button"
             variant="outline"
             size="lg"
+            className="h-9"
             disabled={previewBusy}
             onClick={onPreview}
           >
@@ -140,37 +180,6 @@ export function DesignSection({
           )}
         </div>
       )}
-
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <label htmlFor="accent-color" className="text-xs font-medium text-ink">
-          Color de acento
-        </label>
-        <input
-          id="accent-color"
-          type="color"
-          value={colorValue}
-          disabled={!entitlements.allowCustomColor}
-          onChange={(e) => setValue("accentColor", e.target.value, { shouldDirty: true })}
-          className="h-9 w-12 cursor-pointer rounded border border-input bg-white p-1 disabled:cursor-not-allowed disabled:opacity-50"
-        />
-        {entitlements.allowCustomColor ? (
-          accentColor && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              onClick={() => setValue("accentColor", "", { shouldDirty: true })}
-            >
-              Restablecer
-            </Button>
-          )
-        ) : (
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock className="size-3" aria-hidden /> La personalización de colores es parte del Pack
-            Premium.
-          </span>
-        )}
-      </div>
     </section>
   );
 }

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>tiktok-lanzamiento-01</title>
+<!--
+  Composición del video de 15 s (1080×1920, 30 fps). Todo se calcula a partir del tiempo: render.mjs
+  llama a window.renderFrame(n) por cada cuadro y toma una captura, así el resultado no depende de
+  la velocidad de la máquina. Para editar textos, tiempos o colores, tocar las constantes de abajo.
+
+  Zonas seguras (TikTok / Reels): nada importante fuera de x 60–940 (columna de botones a la derecha)
+  ni de y 200–1500 (barra superior y descripción/CTA de la plataforma abajo).
+-->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../assets/fonts/inter-latin-400-normal.woff)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../assets/fonts/inter-latin-600-normal.woff)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../assets/fonts/inter-latin-700-normal.woff)}
+@font-face{font-family:Bricolage;font-weight:700;src:url(../../assets/fonts/bricolage-grotesque-latin-700-normal.woff)}
+:root{--navy:#14213d;--cream:#fbf9f5;--orange:#f08a3c;--cta:#d9480f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--navy);font-family:Inter,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(1300px 900px at 90% 105%,rgba(240,138,60,.20),transparent 62%),radial-gradient(900px 700px at 0% 0%,rgba(255,255,255,.05),transparent 60%),var(--navy)}
+.abs{position:absolute}
+.h{font-family:Bricolage,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02}
+.scene{position:absolute;inset:0;will-change:opacity,transform}
+.brand{display:flex;align-items:center;gap:18px;font-family:Bricolage;font-weight:700}
+.brand i{display:grid;place-items:center;border-radius:20px;background:rgba(255,255,255,.1)}
+.brand .lab{color:var(--orange)}
+.pill{display:inline-flex;align-items:center;gap:14px;border-radius:999px;font-weight:700}
+.card{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 36px 80px rgba(0,0,0,.45)}
+.pdfcrop{position:relative;overflow:hidden;background:#fff}
+.pdfcrop img{position:absolute;left:0;top:0;width:100%;display:block}
+.phone{background:#0b1224;border:2px solid rgba(255,255,255,.18);box-shadow:0 36px 90px rgba(0,0,0,.55)}
+.phone .screen{overflow:hidden;background:#fbf9f5}
+.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- Escena 1: 0–3 s -->
+  <div class="scene" id="s1">
+    <div class="abs h" id="s1-h" style="left:70px;top:215px;width:860px;font-size:112px">
+      <span class="w">¿Todavía</span> <span class="w">hacés</span> <span class="w">presupuestos</span> <span class="w" style="color:var(--orange)">a mano?</span>
+    </div>
+    <!-- Presupuesto informal: un mensaje suelto, tal como se manda hoy -->
+    <div class="abs" id="s1-informal" style="left:70px;top:600px;width:800px">
+      <div class="pill" style="background:rgba(255,255,255,.14);font-size:30px;padding:10px 26px;margin-bottom:18px;color:#cfd6e4">Informal</div>
+      <div style="background:#e7efe3;color:#1d2a1b;border-radius:30px 30px 30px 8px;padding:34px 38px;font-size:42px;line-height:1.35;font-weight:400;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+        presu: aceite 15 mil, filtros 8, mano de obra 20… más o menos 45 mil
+        <div style="text-align:right;font-size:26px;color:#5a6b58;margin-top:10px">11:42</div>
+      </div>
+    </div>
+    <!-- Presupuesto profesional: PDF real -->
+    <div class="abs" id="s1-pro" style="left:70px;top:880px;width:860px">
+      <div class="pill" style="background:var(--orange);color:#1c1204;font-size:30px;padding:10px 26px;margin-bottom:18px">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1c1204" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        Profesional
+      </div>
+      <div class="card"><div class="pdfcrop" style="width:860px;height:520px"><img src="assets/video-minimalista.png" style="top:-20px"></div></div>
+    </div>
+  </div>
+
+  <!-- Escena 2: 3–8 s -->
+  <div class="scene" id="s2">
+    <div class="abs h" style="left:70px;top:215px;width:900px;font-size:100px;white-space:nowrap">Crealos en <span style="color:var(--orange)">minutos</span></div>
+    <div class="abs" id="s2-sub" style="left:70px;top:345px;font-size:44px;font-weight:600;color:#d6dcea">Sin registrarte para armarlo</div>
+    <div class="abs phone" id="s2-phone" style="left:262px;top:430px;width:556px;height:1070px;border-radius:70px;padding:18px">
+      <div class="screen" style="width:520px;height:1030px;border-radius:54px"><img id="ed" alt=""></div>
+    </div>
+  </div>
+
+  <!-- Escena 3: 8–12 s -->
+  <div class="scene" id="s3">
+    <div class="abs h" style="left:70px;top:215px;width:860px;font-size:104px">Personalizá y descargá tu <span style="color:var(--orange)">PDF</span></div>
+    <div class="abs" id="s3-doc" style="left:70px;top:590px;width:860px;transform-origin:50% 0">
+      <div class="card"><div class="pdfcrop" style="width:860px;height:570px"><img src="assets/video-minimalista.png" style="top:-8px"></div></div>
+    </div>
+    <div class="abs" id="s3-chip" style="left:70px;top:1260px">
+      <div class="pill" style="background:rgba(255,255,255,.14);font-size:36px;padding:16px 34px;color:#fff">Plantilla Minimalista · gratis</div>
+    </div>
+  </div>
+
+  <!-- Escena 4: 12–15 s -->
+  <div class="scene" id="s4">
+    <div class="abs brand" id="s4-brand" style="left:70px;top:300px;font-size:60px">
+      <i style="width:96px;height:96px"><svg viewBox="0 0 24 24" width="58" height="58" fill="none" stroke="#f08a3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l5 5v11H5z"/><path d="M9 14h6M9 17.5h3"/></svg></i>
+      <div>Atajo<span class="lab">Lab</span> Presupuestos</div>
+    </div>
+    <div class="abs h" id="s4-h" style="left:70px;top:500px;width:860px;font-size:176px">Empezá <span style="color:var(--orange)">gratis</span></div>
+    <div class="abs" id="s4-sub" style="left:70px;top:890px;width:860px;font-size:46px;line-height:1.3;color:#d6dcea;font-weight:600">Presupuestos profesionales con tu logo, en PDF.</div>
+    <div class="abs" id="s4-cta" style="left:70px;top:1160px;width:860px;height:150px;border-radius:999px;background:var(--cta);display:flex;align-items:center;justify-content:center;gap:22px;font-size:52px;font-weight:700;box-shadow:0 22px 50px rgba(0,0,0,.4)">
+      Crear mi presupuesto gratis
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </div>
+    <div class="abs" id="s4-url" style="left:70px;top:1360px;width:860px;text-align:center;font-size:54px;font-weight:700;letter-spacing:.01em">presupuestos.atajolab.dev</div>
+  </div>
+</div>
+
+<script>
+const FPS = 30;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const $ = (id) => document.getElementById(id);
+
+// Cuadros capturados del editor real (ver capture-editor.mjs)
+const EDITOR_FRAMES = 152;
+window.EDITOR_FRAMES = EDITOR_FRAMES;
+window.editorSrc = (i) => `.frames/editor/f${String(i).padStart(4, "0")}.jpg`;
+
+/** Aparece desde abajo (px) con fundido. */
+function rise(el, p, dy = 40) { el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; }
+
+window.renderFrame = async (n) => {
+  const t = n / FPS;
+
+  // Escena 1 (0–3.0)
+  const s1 = $("s1");
+  s1.style.opacity = 1 - easeInOut(seg(t, 2.75, 3.1));
+  s1.style.transform = `translateX(${-easeInOut(seg(t, 2.75, 3.1)) * 80}px)`;
+  document.querySelectorAll("#s1-h .w").forEach((w, i) => {
+    const p = easeOut(seg(t, 0.05 + i * 0.1, 0.45 + i * 0.1));
+    w.style.display = "inline-block"; w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 40}px)`;
+  });
+  rise($("s1-informal"), easeOut(seg(t, 0.5, 0.95)), 50);
+  // Al aparecer el profesional, el informal baja de intensidad
+  $("s1-informal").style.opacity = easeOut(seg(t, 0.5, 0.95)) * (1 - 0.55 * easeOut(seg(t, 1.3, 1.8)));
+  rise($("s1-pro"), easeOut(seg(t, 1.2, 1.75)), 70);
+
+  // Escena 2 (3.0–8.0)
+  const s2 = $("s2");
+  const in2 = easeInOut(seg(t, 2.85, 3.3)), out2 = easeInOut(seg(t, 7.7, 8.1));
+  s2.style.opacity = in2 * (1 - out2);
+  s2.style.transform = `translateY(${(1 - in2) * 60 + out2 * 120}px)`;
+  const idx = Math.min(EDITOR_FRAMES - 1, Math.max(0, Math.round((t - 3.0) * FPS)));
+  const img = $("ed");
+  const src = window.editorSrc(idx);
+  if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; await img.decode().catch(() => {}); }
+
+  // Escena 3 (8.0–12.0)
+  const s3 = $("s3");
+  const in3 = easeInOut(seg(t, 7.8, 8.3)), out3 = easeInOut(seg(t, 11.75, 12.15));
+  s3.style.opacity = in3 * (1 - out3);
+  s3.style.transform = `translateY(${(1 - in3) * 120 - out3 * 80}px)`;
+  const zoom = 1 + 0.03 * easeInOut(seg(t, 8.3, 11.9));
+  $("s3-doc").style.transform = `scale(${zoom})`;
+  rise($("s3-chip"), easeOut(seg(t, 9.0, 9.5)), 30);
+
+  // Escena 4 (12.0–15.0)
+  const s4 = $("s4");
+  s4.style.opacity = easeInOut(seg(t, 11.9, 12.3));
+  rise($("s4-brand"), easeOut(seg(t, 12.1, 12.55)), 30);
+  rise($("s4-h"), easeOut(seg(t, 12.25, 12.75)), 50);
+  rise($("s4-sub"), easeOut(seg(t, 12.5, 12.95)), 30);
+  rise($("s4-cta"), easeOut(seg(t, 12.7, 13.2)), 40);
+  rise($("s4-url"), easeOut(seg(t, 13.0, 13.4)), 20);
+  // Pulso suave del botón hacia el final
+  const pulse = t > 13.4 ? 1 + 0.025 * Math.sin((t - 13.4) * 2 * Math.PI * 1.2) : 1;
+  $("s4-cta").style.transform += ` scale(${pulse})`;
+};
+</script>
+</body>
+</html>

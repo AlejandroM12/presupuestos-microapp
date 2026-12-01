@@ -37,9 +37,11 @@ test.describe("editor de presupuestos", () => {
     await page.goto("/crear");
     await page.getByRole("button", { name: "Agregar concepto" }).click();
     await expect(page.getByLabel("Cantidad")).toHaveCount(2);
-    await page.getByRole("button", { name: "Duplicar concepto 1" }).click();
+    await page.getByRole("button", { name: "Acciones del concepto 1" }).click();
+    await page.getByRole("menuitem", { name: "Duplicar concepto 1" }).click();
     await expect(page.getByLabel("Cantidad")).toHaveCount(3);
-    await page.getByRole("button", { name: "Eliminar concepto 3" }).click();
+    await page.getByRole("button", { name: "Acciones del concepto 3" }).click();
+    await page.getByRole("menuitem", { name: "Eliminar concepto 3" }).click();
     await expect(page.getByLabel("Cantidad")).toHaveCount(2);
   });
 
@@ -53,13 +55,16 @@ test.describe("editor de presupuestos", () => {
     await expect(page.getByText("Completá los campos obligatorios")).toBeVisible();
   });
 
-  test("limpiar el borrador restablece el formulario", async ({ page, isMobile }) => {
+  test("borrar todos mis datos restablece el formulario y el negocio guardado", async ({
+    page,
+  }) => {
     await page.goto("/crear");
     await page.getByLabel("Nombre comercial").fill("Temporal");
-    if (isMobile) await page.getByRole("tab", { name: "Vista previa" }).click();
-    await page.getByRole("button", { name: "Limpiar borrador" }).click();
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByRole("menuitem", { name: /Borrar todos mis datos/ }).click();
     await page.getByRole("button", { name: "Sí, borrar todo" }).click();
-    if (isMobile) await page.getByRole("tab", { name: "Editar" }).click();
+    await expect(page.getByLabel("Nombre comercial")).toHaveValue("");
+    await page.reload();
     await expect(page.getByLabel("Nombre comercial")).toHaveValue("");
   });
 });

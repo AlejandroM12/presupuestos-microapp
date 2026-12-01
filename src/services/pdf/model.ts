@@ -1,5 +1,6 @@
 import { calculateTotals } from "@/domain/quote/calculations";
 import { D } from "@/domain/quote/decimal";
+import { groupRuns, usesGroups } from "@/domain/quote/groups";
 import { formatCount, formatQuantity } from "@/domain/quote/units";
 import { validUntil } from "@/domain/quote/defaults";
 import type { Quote } from "@/domain/quote/schema";
@@ -10,7 +11,7 @@ import type {
   CustomStyleConfig,
 } from "@/domain/custom-template/config";
 import { TEMPLATES, type TemplateMeta } from "@/domain/templates";
-import { formatDateAr, formatMoney } from "@/lib/format";
+import { formatDateAr, formatMoney, formatUnitPrice } from "@/lib/format";
 
 export interface PdfRenderOptions {
   templateId: string;
@@ -64,6 +65,12 @@ export interface PdfItemRow {
   unitPrice: string;
   discount: string;
   amount: string;
+  /** Grupo del concepto (solo si el presupuesto usa grupos). */
+  group?: string;
+  /** Primer concepto de un grupo: se dibuja el encabezado antes de la fila. */
+  groupStart?: boolean;
+  /** Último concepto de un grupo: se dibuja el subtotal (ya formateado) después de la fila. */
+  groupSubtotal?: string;
 }
 
 /** Datos ya formateados y listos para dibujar; las plantillas no calculan nada. */
@@ -198,14 +205,32 @@ export function buildPdfModel(quote: Quote, options: PdfRenderOptions): PdfModel
   const defaultAccent = options.custom?.style.accentColor ?? template.accent;
   const accent = options.allowCustomColor && quote.accentColor ? quote.accentColor : defaultAccent;
 
-  const rows: PdfItemRow[] = quote.items.map((item, i) => ({
-    description: item.description,
-    quantity: formatQuantity(item.quantity, item.unit),
-    unit: item.unit,
-    unitPrice: money(item.unitPrice.replace(",", ".")),
-    discount: Number(item.discountPercent.replace(",", ".")) > 0 ? `${item.discountPercent}%` : "—",
-    amount: money(totals.lines[i].amount),
-  }));
+  const runs = usesGroups(quote.items)
+    ? groupRuns(
+        quote.items,
+        totals.lines.map((l) => l.amount),
+      )
+    : [];
+  const rows: PdfItemRow[] = quote.items.map((item, i) => {
+    const run = runs.find((r) => i >= r.start && i < r.end);
+    const grouped = run !== undefined && run.group !== "";
+    return {
+      description: item.description,
+      quantity: formatQuantity(item.quantity, item.unit),
+      unit: item.unit,
+      unitPrice: formatUnitPrice(item.unitPrice.replace(",", "."), currency),
+      discount:
+        Number(item.discountPercent.replace(",", ".")) > 0 ? `${item.discountPercent}%` : "—",
+      amount: money(totals.lines[i].amount),
+      ...(grouped
+        ? {
+            group: run.group,
+            groupStart: i === run.start,
+            ...(i === run.end - 1 ? { groupSubtotal: money(run.subtotal) } : {}),
+          }
+        : {}),
+    };
+  });
 
   return {
     quote,

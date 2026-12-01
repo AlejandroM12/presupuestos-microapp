@@ -5,7 +5,7 @@ import { isUuid } from "@/server/api";
 import { loadEntitlements } from "@/server/pro";
 import { getBusinessProfile } from "@/services/business-profile";
 import { listCustomers } from "@/services/customers";
-import { getQuote, NotFoundError } from "@/services/quotes";
+import { getQuote, NotFoundError, recentQuoteNumbers } from "@/services/quotes";
 
 export const metadata: Metadata = {
   title: "Crear presupuesto",
@@ -24,9 +24,10 @@ export default async function CrearPage({
 
   let cloud: EditorCloud | undefined;
   if (user) {
-    const [entitlements, profile] = await Promise.all([
+    const [entitlements, profile, numbers] = await Promise.all([
       loadEntitlements(user.id),
       getBusinessProfile(user.id),
+      recentQuoteNumbers(user.id),
     ]);
     const customers = entitlements.cloudFeatures
       ? (await listCustomers(user.id)).map((c) => ({
@@ -75,6 +76,7 @@ export default async function CrearPage({
           }
         : null,
       customers,
+      numbers,
       templateId: sp.template ?? null,
       notFound,
     };
@@ -85,6 +87,7 @@ export default async function CrearPage({
       customerId: null,
       profile: null,
       customers: [],
+      numbers: [],
       templateId: sp.template,
       notFound: false,
     };

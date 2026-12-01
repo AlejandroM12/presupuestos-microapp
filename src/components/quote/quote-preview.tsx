@@ -2,7 +2,9 @@ import { validUntil } from "@/domain/quote/defaults";
 import { formatQuantity } from "@/domain/quote/units";
 import type { QuoteDraft } from "@/domain/quote/schema";
 import type { QuoteTotals } from "@/domain/quote/types";
-import { formatDateAr, formatMoney } from "@/lib/format";
+import { groupRuns, usesGroups } from "@/domain/quote/groups";
+import { formatDateAr, formatMoney, formatUnitPrice } from "@/lib/format";
+import { Fragment, memo } from "react";
 
 interface Props {
   quote: QuoteDraft;
@@ -19,10 +21,16 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 }
 
 /** Vista previa en pantalla del presupuesto (aproximación del PDF). */
-export function QuotePreview({ quote, totals }: Props) {
+export const QuotePreview = memo(function QuotePreview({ quote, totals }: Props) {
   const c = quote.currency;
   const money = (v: string) => formatMoney(v, c);
   const accent = quote.accentColor || undefined;
+  const runs = usesGroups(quote.items)
+    ? groupRuns(
+        quote.items,
+        totals.lines.map((l) => l.amount),
+      )
+    : [];
   const hasValidDate = /^\d{4}-\d{2}-\d{2}$/.test(quote.date) && quote.validityDays > 0;
 
   return (
@@ -103,25 +111,51 @@ export function QuotePreview({ quote, totals }: Props) {
             </tr>
           </thead>
           <tbody>
-            {quote.items.map((item, i) => (
-              <tr key={item.id} className="border-b border-slate-100 align-top">
-                <td className="py-2 pr-3 text-slate-800">
-                  {item.description || <span className="text-slate-300">Concepto</span>}
-                </td>
-                <td className="py-2 text-right font-mono whitespace-nowrap">
-                  {formatQuantity(item.quantity, item.unit)}
-                </td>
-                <td className="py-2 text-right font-mono">
-                  {money(String(item.unitPrice || "0").replace(",", "."))}
-                </td>
-                <td className="py-2 text-right font-mono">
-                  {Number(item.discountPercent) > 0 ? `${item.discountPercent}%` : "—"}
-                </td>
-                <td className="py-2 text-right font-mono text-slate-900">
-                  {money(totals.lines[i]?.amount ?? "0.00")}
-                </td>
-              </tr>
-            ))}
+            {quote.items.map((item, i) => {
+              const run = runs.find((r) => r.group !== "" && r.start === i);
+              const end = runs.find((r) => r.group !== "" && r.end - 1 === i);
+              return (
+                <Fragment key={item.id}>
+                  {run && (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="bg-slate-100 px-2 py-1 font-semibold text-slate-800"
+                      >
+                        {run.group}
+                      </td>
+                    </tr>
+                  )}
+                  <tr className="border-b border-slate-100 align-top">
+                    <td className="py-2 pr-3 text-slate-800">
+                      {item.description || <span className="text-slate-300">Concepto</span>}
+                    </td>
+                    <td className="py-2 text-right font-mono whitespace-nowrap">
+                      {formatQuantity(item.quantity, item.unit)}
+                    </td>
+                    <td className="py-2 text-right font-mono">
+                      {formatUnitPrice(String(item.unitPrice || "0").replace(",", "."), c)}
+                    </td>
+                    <td className="py-2 text-right font-mono">
+                      {Number(item.discountPercent) > 0 ? `${item.discountPercent}%` : "—"}
+                    </td>
+                    <td className="py-2 text-right font-mono text-slate-900">
+                      {money(totals.lines[i]?.amount ?? "0.00")}
+                    </td>
+                  </tr>
+                  {end && (
+                    <tr className="border-b border-slate-200">
+                      <td colSpan={5} className="py-1.5 pr-1 text-right text-slate-500">
+                        Subtotal {end.group}:{" "}
+                        <span className="font-mono font-semibold text-slate-800">
+                          {money(end.subtotal)}
+                        </span>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -173,4 +207,4 @@ export function QuotePreview({ quote, totals }: Props) {
       </footer>
     </article>
   );
-}
+});

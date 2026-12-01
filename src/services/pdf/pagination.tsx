@@ -1,6 +1,6 @@
 import { Text, View, type Styles } from "@react-pdf/renderer";
 import type { ReactElement, ReactNode } from "react";
-import type { PdfModel } from "./model";
+import type { PdfItemRow, PdfModel } from "./model";
 
 type Style = Styles[string];
 
@@ -35,6 +35,49 @@ interface PaginatedTableProps<T> {
   gap?: number;
   /** Permite fluir el cierre cuando es demasiado extenso para garantizar que quepa. */
   keepClosing?: boolean;
+  /** Si se indica, las filas con grupo dibujan su encabezado y su subtotal (sin grupos no cambia nada). */
+  groupOf?: (row: T) => PdfItemRow | undefined;
+  /** Color de acento del documento para el encabezado de grupo. */
+  groupAccent?: string;
+}
+
+/** Encabezado de grupo: banda suave con el nombre. Se mantiene unido a su primera fila. */
+function GroupHeader({ name, accent }: { name: string; accent: string }) {
+  return (
+    <View
+      style={{
+        marginTop: 6,
+        paddingVertical: 3,
+        paddingHorizontal: 6,
+        backgroundColor: "#f3f4f6",
+        borderLeftWidth: 2,
+        borderLeftColor: accent,
+        ...RENDERED,
+      }}
+    >
+      <Text style={{ fontFamily: "Inter", fontSize: 8.5, fontWeight: 700, color: "#111827" }}>
+        {name}
+      </Text>
+    </View>
+  );
+}
+
+function GroupSubtotal({ name, amount }: { name: string; amount: string }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        paddingVertical: 3,
+        paddingRight: 6,
+        ...RENDERED,
+      }}
+    >
+      <Text style={{ fontFamily: "Inter", fontSize: 8, color: "#4b5563" }}>
+        Subtotal {name}: <Text style={{ fontWeight: 700, color: "#111827" }}>{amount}</Text>
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -50,7 +93,21 @@ export function PaginatedTable<T>({
   closing,
   keepClosing = true,
   gap = 0,
+  groupOf,
+  groupAccent = "#9ca3af",
 }: PaginatedTableProps<T>) {
+  const draw = (row: T, index: number) => {
+    const g = groupOf?.(row);
+    return (
+      <>
+        {g?.groupStart && g.group ? <GroupHeader name={g.group} accent={groupAccent} /> : null}
+        {renderRow(row, index)}
+        {g?.groupSubtotal && g.group ? (
+          <GroupSubtotal name={g.group} amount={g.groupSubtotal} />
+        ) : null}
+      </>
+    );
+  };
   const first = rows[0];
   const last = rows.length > 1 ? rows[rows.length - 1] : undefined;
   const middle = rows.slice(1, last === undefined ? undefined : -1);
@@ -68,18 +125,18 @@ export function PaginatedTable<T>({
               pageNumber === 1 ? <View style={RENDERED}>{head}</View> : null
             }
           />
-          {renderRow(first, 0)}
+          {draw(first, 0)}
           {last === undefined && keepClosing ? closing : null}
         </View>
       )}
       {middle.map((r, i) => (
         <View key={i + 1} wrap={false}>
-          {renderRow(r, i + 1)}
+          {draw(r, i + 1)}
         </View>
       ))}
       {last !== undefined && (
         <View wrap={false}>
-          {renderRow(last, rows.length - 1)}
+          {draw(last, rows.length - 1)}
           {keepClosing ? closing : null}
         </View>
       )}

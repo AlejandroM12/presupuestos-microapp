@@ -6,7 +6,7 @@ try {
   /* sin archivo .env */
 }
 
-const port = 3100;
+const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "./e2e",

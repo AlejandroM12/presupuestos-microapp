@@ -76,6 +76,7 @@ function buildData(quote: Quote) {
       unit: item.unit,
       unitPrice: dbDecimal(item.unitPrice),
       discountPercent: dbDecimal(item.discountPercent),
+      groupLabel: item.group ?? "",
       amount: totals.lines[position].amount,
     })),
   };
@@ -108,6 +109,7 @@ export function rowToDraft(row: QuoteRow): QuoteDraft {
       unit: i.unit,
       unitPrice: trimDecimal(i.unitPrice),
       discountPercent: trimDecimal(i.discountPercent),
+      group: i.groupLabel,
     })),
     globalDiscount: { type: kindIn(row.discountKind), value: trimDecimal(row.discountValue) },
     surcharge: { type: kindIn(row.surchargeKind), value: trimDecimal(row.surchargeValue) },
@@ -355,4 +357,15 @@ export async function quoteStats(userId: string): Promise<QuoteStats> {
 export async function recentQuotes(userId: string, take = 5): Promise<QuoteSummary[]> {
   const rows = await db.quote.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, take });
   return rows.map(toSummary);
+}
+
+/** Números de presupuesto ya usados por la persona (más recientes primero), para sugerir el siguiente sin repetir. */
+export async function recentQuoteNumbers(userId: string, take = 300): Promise<string[]> {
+  const rows = await db.quote.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { number: true },
+  });
+  return rows.map((r) => r.number);
 }

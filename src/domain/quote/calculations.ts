@@ -1,4 +1,5 @@
 import { D, parseDecimal, toMoneyString, type Dec } from "./decimal";
+import { parseLocalizedNumber } from "./numbers";
 import type {
   AdjustmentInput,
   CalculationInput,
@@ -11,8 +12,12 @@ import type {
 const ZERO = new D(0);
 const HUNDRED = new D(100);
 
+/** Número del formulario; tolera 1.250,50 mientras se escribe (el esquema exige el formato limpio al validar). */
 function num(value: string): Dec {
-  return parseDecimal(value) ?? ZERO;
+  const strict = parseDecimal(value);
+  if (strict) return strict;
+  const loose = parseLocalizedNumber(value, 4);
+  return loose.ok ? new D(loose.value) : ZERO;
 }
 
 function round2(value: Dec): Dec {
