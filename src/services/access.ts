@@ -1,15 +1,16 @@
 import type { AccessContext } from "@/domain/entitlements";
-import { isSubscriptionActive, periodKey } from "@/domain/subscription";
+import { resolveAccessSources, type AccessSources } from "@/domain/benefits";
+import { periodKey } from "@/domain/subscription";
 import { db } from "@/server/db";
 
 export const PREMIUM_PACK = "premium_pack";
 
-/** Calcula el estado de acceso real de un usuario a partir de compras, suscripciones y uso. */
-export async function loadAccessContext(
-  userId: string,
-  now: Date = new Date(),
-): Promise<AccessContext> {
-  const [purchase, subscriptions, downloads, privateAssignments] = await Promise.all([
+/**
+ * Lee de la base todo lo que determina el acceso de una persona: compras y suscripciones reales,
+ * cortesías vigentes y plantillas privadas. Única puerta de entrada de los entitlements.
+ */
+async function loadAccessRows(userId: string, now: Date) {
+  const [purchase, subscriptions, benefits, downloads, privateAssignments] = await Promise.all([
     db.templatePurchase.findUnique({
       where: { userId_product: { userId, product: PREMIUM_PACK } },
       select: { id: true },
@@ -17,6 +18,10 @@ export async function loadAccessContext(
     db.subscription.findMany({
       where: { userId, status: { in: ["ACTIVE", "PAST_DUE", "CANCELLED"] } },
       select: { status: true, currentPeriodEnd: true },
+    }),
+    db.accessBenefit.findMany({
+      where: { userId, revokedAt: null },
+      select: { kind: true, startsAt: true, expiresAt: true, revokedAt: true },
     }),
     db.downloadUsage.count({ where: { userId, periodKey: periodKey(now) } }),
     db.customTemplateAssignment.findMany({
@@ -28,14 +33,34 @@ export async function loadAccessContext(
       select: { templateId: true },
     }),
   ]);
+  const sources = resolveAccessSources(
+    { purchasedPack: purchase !== null, subscriptions, benefits },
+    now,
+  );
+  return { sources, downloads, privateAssignments };
+}
 
+/** Calcula el estado de acceso real de un usuario a partir de compras, cortesías, suscripciones y uso. */
+export async function loadAccessContext(
+  userId: string,
+  now: Date = new Date(),
+): Promise<AccessContext> {
+  const { sources, downloads, privateAssignments } = await loadAccessRows(userId, now);
   return {
     authenticated: true,
-    ownsPremiumPack: purchase !== null,
-    proActive: subscriptions.some((s) => isSubscriptionActive(s, now)),
+    ownsPremiumPack: sources.purchasedPack || sources.courtesyPack,
+    proActive: sources.subscriptionPro || sources.courtesyPro,
     downloadsThisMonth: downloads,
     privateTemplateIds: privateAssignments.map((a) => a.templateId),
   };
+}
+
+/** Origen de cada acceso (pago real o cortesía), para mostrar el plan con precisión. */
+export async function loadAccessSources(
+  userId: string,
+  now: Date = new Date(),
+): Promise<AccessSources> {
+  return (await loadAccessRows(userId, now)).sources;
 }
 
 /** Registra una descarga final. El contador mensual se calcula contando estas filas. */

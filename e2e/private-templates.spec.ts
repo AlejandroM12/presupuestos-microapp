@@ -203,7 +203,7 @@ test.describe("plantillas privadas", () => {
 
     // Auditoría visible solo para el administrador
     await admin.goto("/admin/auditoria");
-    await expect(admin.getByText("ASSIGNMENT_REVOKE").first()).toBeVisible();
+    await expect(admin.getByText("Plantilla revocada").first()).toBeVisible();
   });
 
   test("un administrador al que se le quita el rol pierde el acceso de inmediato", async ({

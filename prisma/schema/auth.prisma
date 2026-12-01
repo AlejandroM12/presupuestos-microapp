@@ -31,6 +31,9 @@ model User {
   customAssignedBy    CustomTemplateAssignment[] @relation("CustomTemplateAssigner")
   customRevokedBy     CustomTemplateAssignment[] @relation("CustomTemplateRevoker")
   adminAuditLogs      AdminAuditLog[]
+  benefits            AccessBenefit[]            @relation("BenefitHolder")
+  benefitsGranted     AccessBenefit[]            @relation("BenefitGrantor")
+  benefitsRevoked     AccessBenefit[]            @relation("BenefitRevoker")
 
   @@map("users")
 }

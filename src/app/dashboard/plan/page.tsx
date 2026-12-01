@@ -11,6 +11,7 @@ import { canPurchase } from "@/lib/config/sales";
 import { PLANS, PRICING } from "@/lib/config/plans";
 import { formatArs } from "@/lib/format";
 import { requireUserWithEntitlements } from "@/server/pro";
+import { loadAccessSources } from "@/services/access";
 import { currentSubscription, paymentHistory } from "@/services/subscriptions";
 
 export const metadata: Metadata = { title: "Mi plan", robots: { index: false } };
@@ -38,17 +39,22 @@ export default async function PlanPage({
 }) {
   const { user, entitlements } = await requireUserWithEntitlements("/dashboard/plan");
   const { need } = await searchParams;
-  const [sub, payments] = await Promise.all([
+  const [sub, payments, sources] = await Promise.all([
     currentSubscription(user.id),
     paymentHistory(user.id),
+    loadAccessSources(user.id),
   ]);
 
   const active = sub ? isSubscriptionActive(sub) : false;
   const planName = entitlements.proActive
-    ? `Pro ${sub?.plan === "YEARLY" ? "anual" : "mensual"}`
+    ? sources.subscriptionPro
+      ? `Pro ${sub?.plan === "YEARLY" ? "anual" : "mensual"}`
+      : "Pro (cortesía)"
     : entitlements.ownsPremiumPack
       ? "Pack Premium"
       : "Gratis";
+  const courtesyUntil = (until: Date | null) =>
+    until ? `hasta el ${dateLong(until)}` : "sin vencimiento";
 
   let state: string;
   if (sub && active && sub.status === "CANCELLED") {
@@ -59,6 +65,8 @@ export default async function PlanPage({
     state = `Activo. Se renueva automáticamente el ${dateLong(sub.currentPeriodEnd!)}.`;
   } else if (sub?.status === "PENDING" || (sub?.status === "ACTIVE" && !sub.currentPeriodEnd)) {
     state = "Esperando la confirmación del primer pago.";
+  } else if (sources.courtesyPro) {
+    state = `Acceso Pro de cortesía, ${courtesyUntil(sources.courtesyProUntil)}.`;
   } else if (sub) {
     state = "Tu suscripción Pro finalizó. Tus presupuestos quedan en modo lectura.";
   } else {
@@ -126,7 +134,11 @@ export default async function PlanPage({
           <div>
             <dt className="text-xs text-muted-foreground">Pack Premium</dt>
             <dd className="font-medium text-ink">
-              {entitlements.ownsPremiumPack ? "Adquirido" : "No adquirido"}
+              {sources.purchasedPack
+                ? "Adquirido"
+                : sources.courtesyPack
+                  ? `De cortesía, ${courtesyUntil(sources.courtesyPackUntil)}`
+                  : "No adquirido"}
             </dd>
           </div>
         </dl>
@@ -173,7 +185,7 @@ export default async function PlanPage({
           ))}
         </ul>
         <div className="mt-5">
-          {entitlements.ownsPremiumPack ? (
+          {sources.purchasedPack ? (
             <p className="text-sm font-medium text-ink">Ya tenés el Pack Premium. Es permanente.</p>
           ) : (
             <BuyPackButton

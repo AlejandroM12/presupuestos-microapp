@@ -24,7 +24,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <div className="flex items-center gap-2 sm:gap-3">
           {admin && (
             <Link
-              href="/admin/plantillas"
+              href="/admin"
               className="text-xs font-medium text-brand-strong hover:underline"
             >
               Administración

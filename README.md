@@ -50,7 +50,7 @@ Todas las capturas usan datos ficticios.
 - **Compartir**: enlace de WhatsApp con el resumen (el PDF se adjunta manualmente) y menú nativo de compartir del dispositivo.
 - **Cuentas y seguridad**: registro, login, recuperación de contraseña por correo, sesiones invalidables.
 - **Dashboard** (Pro): historial en la nube, clientes, estados, duplicar presupuestos, datos del negocio, exportación y eliminación de cuenta.
-- **Plantillas personalizadas** (servicio aparte, a cotizar): diseños privados por negocio, definidos de forma declarativa y asignados por cuenta. Incluye panel `/admin` con roles, versionado, auditoría y vista previa fiel del PDF. Ver [`docs/custom-templates.md`](docs/custom-templates.md).
+- **Plantillas personalizadas** (servicio aparte, a cotizar): diseños privados por negocio, definidos de forma declarativa y asignados por cuenta. Se gestionan desde el panel `/admin`, con roles, versionado, auditoría y vista previa fiel del PDF. Ver [`docs/custom-templates.md`](docs/custom-templates.md).
 - **Páginas por rubro** (`/para/talleres`, `/para/construccion`, `/para/tecnicos`), SEO, Open Graph, sitemap y robots.
 
 ## Modelo gratuito, Pack Premium y Pro
@@ -121,6 +121,7 @@ Decisiones destacadas (detalle en [`docs/architecture.md`](docs/architecture.md)
 - Webhooks con **firma HMAC** verificada, tolerancia de 5 minutos e idempotencia.
 - No se almacenan datos de tarjeta: el cobro ocurre en Mercado Pago.
 - Rutas de administración devuelven 404 a quien no es administrador.
+- **Panel de administración global** (`/admin`, solo rol ADMIN): resumen comercial (registros, ingresos, MRR, conversión), usuarios con ficha, suscripciones, pagos y conciliación, cortesías Pro/Pack con vencimiento y auditoría, plantillas privadas, auditoría ampliada y estado del sistema. Las cortesías son un modelo independiente de pagos y suscripciones, y no cuentan en ingresos ni MRR. Ver [`docs/admin.md`](docs/admin.md).
 - CI con **auditoría de dependencias** (`pnpm audit`) y **escaneo de secretos** (gitleaks) sobre todo el historial.
 - Los secretos viven solo en variables de entorno del servidor; el repositorio incluye únicamente archivos `.env.example`.
 
@@ -154,7 +155,7 @@ El circuito de pagos está implementado y probado con un doble del proveedor y c
 | `pnpm test` | Vitest: unidad e integración (las de base requieren `TEST_DATABASE_URL`) |
 | `pnpm build && E2E_PROD=1 pnpm test:e2e` | Playwright contra el build de producción |
 
-La última ejecución local de `pnpm test` con base de pruebas: **319 pruebas pasadas, 4 omitidas a propósito** (generadores de muestras de PDF; ver [`docs/development.md`](docs/development.md)). Hay además 13 especificaciones E2E (autenticación, editor, plan gratuito, accesos premium, pagos, seguridad, plantillas privadas, administración, responsive).
+La última ejecución local de `pnpm test` con base de pruebas: **356 pruebas pasadas, 4 omitidas a propósito** (generadores de muestras de PDF; ver [`docs/development.md`](docs/development.md)). Hay además 14 especificaciones E2E (autenticación, editor, plan gratuito, accesos premium, pagos, seguridad, plantillas privadas, panel de administración y cortesías, responsive).
 
 El CI (GitHub Actions) ejecuta lint, tipos, pruebas con PostgreSQL, build, E2E, auditoría de dependencias, escaneo de secretos y validación del Compose de producción.
 
@@ -187,7 +188,7 @@ Ver [`docs/deploy.md`](docs/deploy.md), [`docs/backups.md`](docs/backups.md) y [
 | Planes y permisos | [`docs/plans.md`](docs/plans.md) |
 | Mercado Pago · Resend | [`docs/mercadopago.md`](docs/mercadopago.md) · [`docs/resend.md`](docs/resend.md) |
 | Despliegue · Backups · Monitoreo | [`docs/deploy.md`](docs/deploy.md) · [`docs/backups.md`](docs/backups.md) · [`docs/monitoring.md`](docs/monitoring.md) |
-| Plantillas personalizadas y administración | [`docs/custom-templates.md`](docs/custom-templates.md) · [`docs/admin.md`](docs/admin.md) |
+| Panel de administración, cortesías y plantillas personalizadas | [`docs/custom-templates.md`](docs/custom-templates.md) · [`docs/admin.md`](docs/admin.md) |
 | Seguridad y retención de datos | [`docs/security-audit.md`](docs/security-audit.md) · [`docs/retention.md`](docs/retention.md) |
 | Estado de producción y lanzamiento | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) · [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md) |
 | Marketing y campañas | [`docs/MARKETING.md`](docs/MARKETING.md) |

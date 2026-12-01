@@ -103,7 +103,7 @@ export async function exportUserData(userId: string) {
   });
   if (!user) throw new NotFoundError("Cuenta");
 
-  const [profile, customers, quotes, payments, subscriptions, purchases, downloads] =
+  const [profile, customers, quotes, payments, subscriptions, purchases, benefits, downloads] =
     await Promise.all([
       db.businessProfile.findUnique({ where: { userId } }),
       db.customer.findMany({ where: { userId }, orderBy: { name: "asc" } }),
@@ -127,6 +127,11 @@ export async function exportUserData(userId: string) {
         where: { userId },
         select: { product: true, grantedAt: true },
       }),
+      db.accessBenefit.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+        select: { kind: true, startsAt: true, expiresAt: true, revokedAt: true },
+      }),
       db.downloadUsage.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
@@ -149,6 +154,7 @@ export async function exportUserData(userId: string) {
     payments,
     subscriptions,
     purchases,
+    courtesies: benefits,
     downloads,
   };
 }

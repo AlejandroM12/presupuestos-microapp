@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/fields";
+import { requireAdminUser } from "@/server/auth/admin";
 import { listCustomTemplates } from "@/services/custom-templates";
 import { createTemplateAction } from "../actions";
 
@@ -12,6 +13,7 @@ export default async function AdminTemplatesPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  await requireAdminUser();
   const { error } = await searchParams;
   const templates = await listCustomTemplates();
   return (

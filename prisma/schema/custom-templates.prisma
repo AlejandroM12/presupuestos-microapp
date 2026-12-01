@@ -94,6 +94,9 @@ enum AdminAuditAction {
   ASSIGNMENT_REVOKE
   ADMIN_ROLE_GRANT
   ADMIN_ROLE_REVOKE
+  BENEFIT_GRANT
+  BENEFIT_REVOKE
+  USER_VIEW
 }
 
 model AdminAuditLog {

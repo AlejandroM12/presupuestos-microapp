@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { TemplateConfigForm } from "@/components/admin/template-config-form";
 import { Field, Input } from "@/components/ui/fields";
 import { isUuid } from "@/server/api";
+import { requireAdminUser } from "@/server/auth/admin";
 import { CustomTemplateError, getCustomTemplateAdmin } from "@/services/custom-templates";
 import {
   activateTemplateAction,
@@ -21,6 +22,7 @@ export default async function AdminTemplatePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; ok?: string }>;
 }) {
+  await requireAdminUser();
   const { id } = await params;
   const { error, ok } = await searchParams;
   if (!isUuid(id)) notFound();

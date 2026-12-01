@@ -12,6 +12,7 @@ export async function deleteTestUsers(emailSuffix: string) {
   await db.customTemplateAssignment.deleteMany({
     where: { OR: [{ user: users }, { assignedBy: users }] },
   });
+  await db.accessBenefit.deleteMany({ where: { OR: [{ user: users }, { grantedBy: users }] } });
   await db.adminAuditLog.deleteMany({ where: { actor: users } });
   await db.customTemplate.deleteMany({ where: { slug: { startsWith: "test-" } } });
   await db.templatePurchase.deleteMany({ where });
