@@ -49,6 +49,7 @@ export function DesignSection({
       aria-label="Diseño del PDF"
       className="rounded-xl border border-border bg-white p-3"
       data-testid="design-panel"
+      data-tour="design"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-sm font-semibold text-ink">

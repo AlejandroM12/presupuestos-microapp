@@ -218,6 +218,7 @@ const ItemRow = memo(function ItemRow({
       role="group"
       aria-label={`Concepto ${index + 1}`}
       data-testid="item-row"
+      data-tour={index === 0 ? "item-first" : undefined}
       onDragOver={(e) => {
         e.preventDefault();
         ops.dragOver(index);
@@ -703,7 +704,7 @@ export function ItemsTable({
         ))}
       </datalist>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-tour="items-toolbar">
         <Button
           type="button"
           variant="outline"

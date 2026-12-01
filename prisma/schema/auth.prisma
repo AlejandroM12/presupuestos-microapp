@@ -14,6 +14,8 @@ model User {
   sessionVersion Int       @default(0)
   /// Rol de aplicación. Nadie puede autoasignarse ADMIN: solo un comando controlado o un admin existente.
   role           UserRole  @default(USER)
+  /// Estado de la guía del editor por cuenta ({status, step}); nulo = todavía no la vio.
+  tourState      Json?
   createdAt      DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
 

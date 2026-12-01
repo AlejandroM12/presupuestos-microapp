@@ -72,7 +72,11 @@ export function BusinessCard({
     .join(" · ");
 
   return (
-    <section className="rounded-xl border border-border bg-white" data-testid="business-card">
+    <section
+      className="rounded-xl border border-border bg-white"
+      data-testid="business-card"
+      data-tour="business"
+    >
       <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
         <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
           {issuer?.logo ? (
@@ -271,6 +275,7 @@ export function EssentialsCard({
     <section
       className="rounded-xl border border-border bg-white p-4 sm:p-5"
       data-testid="essentials"
+      data-tour="customer"
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4">
