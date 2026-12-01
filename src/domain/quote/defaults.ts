@@ -91,3 +91,23 @@ export function newQuoteFrom(
     accentColor: prev.accentColor,
   };
 }
+
+/** Fila que la persona agregó pero no completó: sin descripción, sin precio y sin descuento. */
+export function isBlankItem(
+  item: Pick<QuoteItemInput, "description" | "unitPrice" | "discountPercent">,
+): boolean {
+  const zero = (v: string | undefined) =>
+    (v ?? "").trim() === "" || Number(String(v).replace(",", ".")) === 0;
+  return item.description.trim() === "" && zero(item.unitPrice) && zero(item.discountPercent);
+}
+
+/**
+ * Quita las filas en blanco para validar, previsualizar y exportar. Si todas están en blanco se
+ * devuelven tal cual, para que el error "Agregá al menos un concepto" siga apuntando al lugar correcto.
+ */
+export function withoutBlankItems<
+  T extends Pick<QuoteItemInput, "description" | "unitPrice" | "discountPercent">,
+>(items: T[]): T[] {
+  const kept = items.filter((i) => !isBlankItem(i));
+  return kept.length > 0 ? kept : items;
+}

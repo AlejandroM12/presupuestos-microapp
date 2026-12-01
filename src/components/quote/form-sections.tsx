@@ -182,7 +182,7 @@ export function BusinessCard({
         >
           {showMore
             ? "Ocultar datos adicionales"
-            : "Más datos (WhatsApp, email, CUIT, dirección, web)"}
+            : "Más datos del negocio (contacto, CUIT, dirección, web)"}
         </button>
         <div
           id="business-more"

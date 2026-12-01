@@ -446,7 +446,7 @@ const ItemRow = memo(function ItemRow({
                   type="button"
                   className="font-medium underline underline-offset-2"
                   onClick={() => {
-                    setValue(`${base}.${note.field!}`, note.alt!, {
+                    setValue(`${base}.${note.field!}`, note.alt!.replace(".", ","), {
                       shouldDirty: true,
                       shouldValidate: true,
                     });

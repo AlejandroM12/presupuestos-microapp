@@ -61,6 +61,7 @@ export function DesignSection({
           </label>
           <input
             id="accent-color"
+            aria-label="Color de acento"
             type="color"
             value={colorValue}
             disabled={!entitlements.allowCustomColor}
@@ -105,7 +106,7 @@ export function DesignSection({
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={`${t.name}${isLocked ? " (premium)" : " (gratis)"}`}
+              aria-label={`${t.name}${t.tier === "premium" ? " (premium)" : " (gratis)"}`}
               onClick={() => setValue("templateId", t.id, { shouldDirty: true })}
               className={cn(
                 "w-[4.5rem] shrink-0 rounded-lg p-1 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -125,7 +126,7 @@ export function DesignSection({
                   isLocked ? "text-brand-strong" : "text-emerald-700",
                 )}
               >
-                {isLocked ? "Premium" : "Gratis"}
+                {t.tier === "premium" ? (isLocked ? "Premium" : "Incluido") : "Gratis"}
               </span>
             </button>
           );

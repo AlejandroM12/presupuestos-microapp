@@ -9,7 +9,12 @@ import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Logo } from "@/components/marketing/logo";
 import { calculateTotals } from "@/domain/quote/calculations";
-import { defaultQuote, newQuoteFrom } from "@/domain/quote/defaults";
+import {
+  defaultQuote,
+  isBlankItem,
+  newQuoteFrom,
+  withoutBlankItems,
+} from "@/domain/quote/defaults";
 import { appendItems } from "@/domain/quote/groups";
 import { nextQuoteNumber } from "@/domain/quote/numbering";
 import { applyProfile, type ProfileDefaults } from "@/domain/quote/profile";
@@ -221,7 +226,12 @@ function EditorForm({
   }, []);
 
   const values = useWatch({ control }) as QuoteDraft;
-  const deferred = useDeferredValue(values);
+  const deferredRaw = useDeferredValue(values);
+  // Las filas agregadas pero sin completar no cuentan para validar, previsualizar ni exportar.
+  const deferred = useMemo(
+    () => ({ ...deferredRaw, items: withoutBlankItems(deferredRaw.items ?? []) }),
+    [deferredRaw],
+  );
 
   // Medición de activación (sin contenido del presupuesto): inicio del editor y primer presupuesto válido.
   useEffect(() => {
@@ -374,6 +384,9 @@ function EditorForm({
     setIssues([]);
     if (!String(getValues("title") ?? "").trim())
       setValue("title", suggestedTitle, { shouldDirty: true });
+    const rows = (getValues("items") ?? []) as QuoteItemInput[];
+    const cleaned = withoutBlankItems(rows);
+    if (cleaned.length !== rows.length) setValue("items", cleaned, { shouldDirty: true });
     const valid = await form.trigger();
     const parsed = quoteSchema.safeParse(getValues());
     if (!valid || !parsed.success) {
@@ -565,11 +578,11 @@ function EditorForm({
 
   function importItems(incoming: (QuoteItemInput & { group: string })[]) {
     const now = (getValues("items") ?? []) as QuoteItemInput[];
-    const blank =
-      now.length === 1 &&
-      !String(now[0].description).trim() &&
-      Number(String(now[0].unitPrice).replace(",", ".")) === 0;
-    const merged = appendItems(blank ? [] : now, incoming).slice(0, MAX_ITEMS);
+    // Las filas en blanco no se conservan: lo importado ocupa su lugar.
+    const merged = appendItems(
+      now.filter((i) => !isBlankItem(i)),
+      incoming,
+    ).slice(0, MAX_ITEMS);
     setValue("items", merged, { shouldDirty: true, shouldValidate: false });
     setNotice(`Se agregaron ${incoming.length} concepto${incoming.length === 1 ? "" : "s"}.`);
     const first = merged.findIndex((i) => i.id === incoming[0]?.id);
@@ -971,7 +984,7 @@ function EditorForm({
       <ImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        existing={values.items?.length ?? 0}
+        existing={(values.items ?? []).filter((i) => !isBlankItem(i)).length}
         onImport={importItems}
       />
     </div>

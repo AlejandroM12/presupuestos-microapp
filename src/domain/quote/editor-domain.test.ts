@@ -264,3 +264,32 @@ describe("importación: validación y ambigüedad", () => {
     expect(row.unit).toBe("Unidad");
   });
 });
+
+describe("filas en blanco", () => {
+  const blank = {
+    id: "b",
+    description: " ",
+    quantity: "1",
+    unit: "Unidad",
+    unitPrice: "0",
+    discountPercent: "0",
+  };
+  const full = { ...blank, id: "f", description: "Cable", unitPrice: "100" };
+  it("se descartan al exportar si hay al menos un concepto completo", async () => {
+    const { withoutBlankItems, isBlankItem } = await import("./defaults");
+    expect(isBlankItem(blank)).toBe(true);
+    expect(isBlankItem({ ...blank, unitPrice: "5" })).toBe(false);
+    expect(withoutBlankItems([full, blank]).map((i) => i.id)).toEqual(["f"]);
+    // Con todo en blanco no se oculta el problema: se conserva para que el error aparezca.
+    expect(withoutBlankItems([blank]).map((i) => i.id)).toEqual(["b"]);
+  });
+  it("un precio con formato argentino ya se suma en el total mientras se escribe", () => {
+    const t = calculateTotals({
+      items: [{ ...full, quantity: "2", unitPrice: "1.500,50" }],
+      globalDiscount: { type: "percent", value: "0" },
+      surcharge: { type: "percent", value: "0" },
+      taxes: [],
+    });
+    expect(t.total).toBe("3001.00");
+  });
+});
