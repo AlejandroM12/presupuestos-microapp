@@ -1,20 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Cloud, Download, Eraser, Eye, Loader2, MessageCircle, Pencil, Share2 } from "lucide-react";
+import { CheckCircle2, Eye, Layers, Pencil, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Select } from "@/components/ui/fields";
 import { Logo } from "@/components/marketing/logo";
 import { calculateTotals } from "@/domain/quote/calculations";
-import { defaultQuote } from "@/domain/quote/defaults";
+import { defaultQuote, newQuoteFrom } from "@/domain/quote/defaults";
+import { appendItems } from "@/domain/quote/groups";
+import { nextQuoteNumber } from "@/domain/quote/numbering";
 import { applyProfile, type ProfileDefaults } from "@/domain/quote/profile";
 import { TEMPLATES } from "@/domain/templates";
-import { quoteSchema, type Quote, type QuoteDraft } from "@/domain/quote/schema";
+import { MAX_ITEMS, quoteSchema, type Quote, type QuoteDraft } from "@/domain/quote/schema";
+import type { QuoteItemInput } from "@/domain/quote/types";
 import { buildWhatsappMessage, buildWhatsappUrl } from "@/domain/quote/whatsapp";
+import {
+  clearBusiness,
+  loadBusiness,
+  rememberCustomer,
+  saveBusiness,
+  type RecentCustomer,
+} from "@/lib/business-storage";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import {
   canShareFilesNatively,
@@ -29,18 +38,17 @@ import { isFirst, track } from "@/lib/analytics/client";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { usePrivateTemplates } from "@/lib/use-private-templates";
 import { cn } from "@/lib/utils";
-import {
-  AdjustmentsSection,
-  CustomerSection,
-  DetailsSection,
-  IssuerSection,
-  ItemsSection,
-} from "./form-sections";
+import { ActionBar } from "./action-bar";
+import { Collapsible } from "./collapsible";
 import { CustomFieldsSection } from "./custom-fields-section";
-import { FitToWidth } from "./fit-to-width";
-import { PdfPreview } from "./pdf-preview";
 import { DesignSection } from "./design-section";
+import { BusinessCard, DetailsCard, EssentialsCard } from "./form-sections";
+import { FitToWidth } from "./fit-to-width";
+import { ImportDialog } from "./import-dialog";
+import { ItemsTable } from "./items-table";
+import { PdfPreview } from "./pdf-preview";
 import { QuotePreview } from "./quote-preview";
+import { TotalsPanel } from "./totals-panel";
 
 type Loaded = { quote: QuoteDraft; restored: boolean; savedAt: string };
 
@@ -61,10 +69,30 @@ export interface EditorCloud {
   customerId: string | null;
   profile: ProfileDefaults | null;
   customers: SavedCustomer[];
+  /** Números de presupuesto ya usados (más recientes primero), para no repetirlos. */
+  numbers: string[];
   /** Diseño elegido desde la galería (?template=). */
   templateId: string | null;
   /** Se pidió un presupuesto por id pero no existe o no es del usuario. */
   notFound: boolean;
+}
+
+/** Datos del negocio guardados en este dispositivo, aplicados a un presupuesto sin emisor. */
+function applyBusiness(
+  quote: QuoteDraft,
+  b: ReturnType<typeof loadBusiness>,
+  fresh: boolean,
+): QuoteDraft {
+  if (!b.issuer?.businessName) return quote;
+  const next: QuoteDraft = { ...quote, issuer: { ...quote.issuer, ...b.issuer } };
+  if (fresh) {
+    next.currency = b.currency ?? next.currency;
+    next.validityDays = b.validityDays ?? next.validityDays;
+    next.paymentTerms = next.paymentTerms || b.paymentTerms || "";
+    next.terms = next.terms || b.terms || "";
+    if (b.taxes?.length && !(next.taxes ?? []).length) next.taxes = b.taxes;
+  }
+  return next;
 }
 
 export function QuoteEditor({ cloud }: { cloud?: EditorCloud }) {
@@ -81,9 +109,16 @@ export function QuoteEditor({ cloud }: { cloud?: EditorCloud }) {
       next = { quote: cloud.draft, restored: false, savedAt: "" };
     } else {
       const stored = loadDraft();
+      const business = loadBusiness();
       let quote = stored ? stored.quote : defaultQuote();
       // Sesión iniciada: se precargan los datos del negocio en un presupuesto sin emisor.
       if (cloud?.profile && !quote.issuer.businessName) quote = applyProfile(quote, cloud.profile);
+      else if (!quote.issuer.businessName) quote = applyBusiness(quote, business, !stored);
+      if (!stored) {
+        // Presupuesto nuevo: el número sigue al último usado (en la nube o en este dispositivo).
+        const last = cloud?.numbers?.[0] ?? business.lastNumber;
+        if (last) quote = { ...quote, number: nextQuoteNumber(last, cloud?.numbers ?? []) };
+      }
       next = { quote, restored: !!stored, savedAt: stored?.savedAt ?? "" };
     }
     if (
@@ -109,6 +144,30 @@ export function QuoteEditor({ cloud }: { cloud?: EditorCloud }) {
   return <EditorForm initial={loaded.quote} restored={loaded.restored} cloud={cloud} />;
 }
 
+type Issue = { path: string; message: string };
+const SECTION_RANK: Record<string, number> = {
+  issuer: 0,
+  customer: 1,
+  title: 1,
+  description: 1,
+  items: 2,
+  taxes: 4,
+  globalDiscount: 4,
+  surcharge: 4,
+};
+
+function buildIssues(error: { issues: { path: PropertyKey[]; message: string }[] }): Issue[] {
+  return error.issues
+    .map((i) => ({ path: i.path.map(String).join("."), message: i.message }))
+    .sort(
+      (a, b) =>
+        (SECTION_RANK[a.path.split(".")[0]] ?? 3) - (SECTION_RANK[b.path.split(".")[0]] ?? 3),
+    );
+}
+
+const isPriceZero = (i: { description?: string; unitPrice?: string }) =>
+  !!String(i.description ?? "").trim() && Number(String(i.unitPrice ?? "").replace(",", ".")) === 0;
+
 function EditorForm({
   initial,
   restored,
@@ -123,110 +182,254 @@ function EditorForm({
     defaultValues: initial,
     mode: "onTouched",
   });
-  const { register, control, formState, watch, setValue, reset } = form;
+  const { register, control, formState, watch, setValue, getValues, reset } = form;
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [previewMode, setPreviewMode] = useState<"fast" | "pdf">("fast");
   const [savedLabel, setSavedLabel] = useState(restored ? "Borrador recuperado" : "");
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [shareError, setShareError] = useState("");
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [notice, setNotice] = useState("");
+  const [done, setDone] = useState(false);
+  const [zeroPrompt, setZeroPrompt] = useState<"download" | "share" | "whatsapp" | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [nativeShare, setNativeShare] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [businessOpen, setBusinessOpen] = useState(!initial.issuer.businessName);
+  const [customerMoreOpen, setCustomerMoreOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [focusReq, setFocusReq] = useState<{
+    index: number;
+    col: "desc" | "price";
+    nonce: number;
+  } | null>(null);
   const { entitlements, purchasesOpen, refresh: refreshEntitlements } = useEntitlements();
   const { templates: privateTemplates } = usePrivateTemplates(entitlements.authenticated);
   const router = useRouter();
   const quoteId = cloud?.quoteId ?? null;
   const [customerId, setCustomerId] = useState<string | null>(cloud?.customerId ?? null);
   const [cloudBusy, setCloudBusy] = useState(false);
-  const [cloudMessage, setCloudMessage] = useState("");
+  const [recent, setRecent] = useState<RecentCustomer[]>([]);
   const readOnly = !!quoteId && !entitlements.cloudFeatures;
+  const taken = useMemo(() => cloud?.numbers ?? [], [cloud?.numbers]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- depende de APIs del navegador
     setNativeShare(canShareFilesNatively());
+    setRecent(loadBusiness().recentCustomers ?? []);
   }, []);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const values = useWatch({ control }) as QuoteDraft;
+  const deferred = useDeferredValue(values);
 
   // Medición de activación (sin contenido del presupuesto): inicio del editor y primer presupuesto válido.
   useEffect(() => {
     track("editor_start");
   }, []);
-  const quoteIsValid = useMemo(() => quoteSchema.safeParse(values).success, [values]);
+  const quoteIsValid = useMemo(() => quoteSchema.safeParse(deferred).success, [deferred]);
   useEffect(() => {
     if (quoteIsValid && isFirst("quote_valid")) track("quote_first_valid");
   }, [quoteIsValid]);
+
+  const calcInput = (v: QuoteDraft) => ({
+    items: v.items ?? [],
+    globalDiscount: v.globalDiscount ?? { type: "percent" as const, value: "0" },
+    surcharge: v.surcharge ?? { type: "percent" as const, value: "0" },
+    taxes: v.taxes ?? [],
+  });
   const totals = useMemo(
-    () =>
-      calculateTotals({
-        items: values.items ?? [],
-        globalDiscount: values.globalDiscount ?? { type: "percent", value: "0" },
-        surcharge: values.surcharge ?? { type: "percent", value: "0" },
-        taxes: values.taxes ?? [],
-      }),
+    () => calculateTotals(calcInput(values)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- depende de estos campos puntuales
     [values.items, values.globalDiscount, values.surcharge, values.taxes],
   );
-  const firstRender = useRef(true);
+  const deferredTotals = useMemo(
+    () => calculateTotals(calcInput(deferred)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- depende de estos campos puntuales
+    [deferred.items, deferred.globalDiscount, deferred.surcharge, deferred.taxes],
+  );
+  const amounts = useMemo(() => totals.lines.map((l) => l.amount), [totals]);
+  const zeroIndexes = useMemo(
+    () => (values.items ?? []).flatMap((i, n) => (isPriceZero(i) ? [n] : [])),
+    [values.items],
+  );
 
+  // ---- Autoguardado confiable: con pausa de tipeo, al ocultar la pestaña y al salir ----
+  const persistBusiness = useCallback((q: QuoteDraft) => {
+    if (!q.issuer?.businessName?.trim()) return;
+    saveBusiness({
+      issuer: q.issuer,
+      currency: q.currency,
+      validityDays: q.validityDays,
+      paymentTerms: q.paymentTerms,
+      terms: q.terms,
+      taxes: q.taxes,
+    });
+  }, []);
+  const flush = useCallback(() => {
+    if (quoteId) return; // los presupuestos de la nube no pisan el borrador local
+    const q = getValues() as QuoteDraft;
+    const ok = saveDraft(q);
+    persistBusiness(q);
+    setSaveFailed(!ok);
+    setSavedLabel(ok ? "Borrador guardado en este dispositivo" : "No se pudo guardar el borrador");
+  }, [getValues, persistBusiness, quoteId]);
+
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
-    if (quoteId) return; // los presupuestos de la nube no pisan el borrador local
+    if (quoteId) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      const ok = saveDraft(values);
-      setSavedLabel(
-        ok ? "Borrador guardado en este dispositivo" : "No se pudo guardar el borrador",
-      );
-    }, 500);
+    saveTimer.current = setTimeout(flush, 500);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [values, quoteId]);
+  }, [values, quoteId, flush]);
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [flush]);
 
   const activePrivate = privateTemplates.find((t) => t.id === values.templateId);
   const designLocked = !entitlements.templates.includes(values.templateId);
   const currency = values.currency === "USD" ? "USD" : "ARS";
+  const suggestedTitle = values.customer?.name?.trim()
+    ? `Presupuesto para ${values.customer.name.trim()}`
+    : "Presupuesto";
+  const exhausted = entitlements.authenticated && entitlements.downloadsRemaining === 0;
+  const duplicateNumber =
+    !!values.number && taken.filter((n) => n === values.number).length > (quoteId ? 1 : 0);
 
-  /** Valida el formulario; si es inválido muestra el aviso y vuelve a la pestaña de edición. */
+  const usage = !entitlements.authenticated
+    ? `Podés armar y previsualizar sin cuenta. Para descargar el PDF necesitás una cuenta gratuita (${LIMITS.freeMonthlyDownloads} descargas por mes).`
+    : entitlements.downloadLimit === null
+      ? "Plan Pro: descargas con uso razonable."
+      : entitlements.downloadsRemaining > 0
+        ? `Te quedan ${entitlements.downloadsRemaining} de ${entitlements.downloadLimit} descargas este mes.`
+        : `Usaste tus ${entitlements.downloadLimit} descargas de este mes.`;
+
+  const detailsSummary = [
+    `N.º ${values.number || "—"}`,
+    values.date ? values.date.split("-").reverse().join("/") : "",
+    `válido ${values.validityDays || "—"} días`,
+    currency,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const adjustSummary =
+    [
+      Number(values.globalDiscount?.value) > 0 ? "Descuento" : "",
+      Number(values.surcharge?.value) > 0 ? "Recargo" : "",
+      ...(values.taxes ?? []).map(
+        (t) => `${t.label} ${t.value}${t.type === "percent" ? " %" : ""}`,
+      ),
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Sin descuentos ni impuestos";
+
+  // ---- Validación: errores junto a los campos, foco y scroll al primero ----
+  function openSectionFor(path: string) {
+    const root = path.split(".")[0];
+    if (root === "issuer") setBusinessOpen(true);
+    else if (root === "customer" && path !== "customer.name") setCustomerMoreOpen(true);
+    else if (
+      [
+        "number",
+        "date",
+        "validityDays",
+        "currency",
+        "deliveryTime",
+        "paymentTerms",
+        "notes",
+        "terms",
+      ].includes(root)
+    )
+      setDetailsOpen(true);
+    else if (["taxes", "globalDiscount", "surcharge"].includes(root)) setAdjustOpen(true);
+  }
+  function focusPath(path: string) {
+    openSectionFor(path);
+    setTab("edit");
+    setTimeout(() => {
+      const el =
+        document.querySelector<HTMLElement>(`[name="${path}"]`) ?? document.getElementById(path);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.focus({ preventScroll: true });
+    }, 60);
+  }
+
+  /** Valida el formulario; si es inválido muestra el resumen y lleva el foco al primer error. */
   async function validQuote(action: string): Promise<Quote | null> {
     setShareError("");
+    setIssues([]);
+    if (!String(getValues("title") ?? "").trim())
+      setValue("title", suggestedTitle, { shouldDirty: true });
     const valid = await form.trigger();
-    const parsed = quoteSchema.safeParse(form.getValues());
+    const parsed = quoteSchema.safeParse(getValues());
     if (!valid || !parsed.success) {
+      const list = parsed.success ? [] : buildIssues(parsed.error);
+      setIssues(list.slice(0, 8));
       setShareError(`Completá los campos obligatorios para ${action}.`);
-      setTab("edit");
+      if (list[0]) focusPath(list[0].path);
+      else setTab("edit");
       return null;
     }
     return parsed.data;
   }
 
-  async function downloadPdf(share: boolean) {
-    const q = await validQuote(share ? "compartir el PDF" : "descargar el PDF");
-    if (!q) return;
+  function markIssued(q: Quote) {
+    saveBusiness({ lastNumber: q.number });
+    rememberCustomer(q.customer);
+    setRecent(loadBusiness().recentCustomers ?? []);
+  }
+
+  async function perform(kind: "download" | "share" | "whatsapp", q: Quote) {
+    if (kind === "whatsapp") {
+      const message = buildWhatsappMessage({
+        quote: q,
+        total: calculateTotals(q).total,
+        currency: q.currency,
+      });
+      window.open(buildWhatsappUrl(message, q.customer.phone), "_blank", "noopener,noreferrer");
+      markIssued(q);
+      return;
+    }
     if (!entitlements.authenticated) {
       // El borrador ya está guardado en el navegador y se recupera al volver.
-      saveDraft(form.getValues() as QuoteDraft);
+      saveDraft(getValues() as QuoteDraft);
       router.push("/registro?next=%2Fcrear");
       return;
     }
     setPdfBusy(true);
     try {
       const { blob, fileName } = await requestQuotePdf(q);
-      if (share) {
+      if (kind === "share") {
         const message = buildWhatsappMessage({
           quote: q,
-          total: totals.total,
+          total: calculateTotals(q).total,
           currency: q.currency,
         });
         if (await sharePdfNatively(blob, fileName, message)) {
+          markIssued(q);
+          setDone(true);
           void refreshEntitlements();
           return;
         }
       }
       saveBlob(blob, fileName);
       track("pdf_download", { first: isFirst("pdf") });
+      markIssued(q);
+      setDone(true);
       void refreshEntitlements();
     } catch (err) {
       setShareError(err instanceof PdfRequestError ? err.message : "No pudimos generar el PDF.");
@@ -236,11 +439,29 @@ function EditorForm({
     }
   }
 
+  /** Valida, advierte de precios en cero (sin bloquear) y ejecuta la acción. */
+  async function guarded(kind: "download" | "share" | "whatsapp", skipZero = false) {
+    const label =
+      kind === "download"
+        ? "descargar el PDF"
+        : kind === "share"
+          ? "compartir el PDF"
+          : "compartir el presupuesto";
+    const q = await validQuote(label);
+    if (!q) return;
+    if (!skipZero && zeroIndexes.length > 0) {
+      setZeroPrompt(kind);
+      return;
+    }
+    setZeroPrompt(null);
+    await perform(kind, q);
+  }
+
   async function saveToCloud() {
     const q = await validQuote("guardar el presupuesto");
     if (!q) return;
     setCloudBusy(true);
-    setCloudMessage("");
+    setNotice("");
     try {
       const response = await fetch(quoteId ? `/api/quotes/${quoteId}` : "/api/quotes", {
         method: quoteId ? "PUT" : "POST",
@@ -255,10 +476,12 @@ function EditorForm({
         setShareError(data?.error ?? "No pudimos guardar el presupuesto.");
         setTab("edit");
       } else if (!quoteId && data?.id) {
+        markIssued(q);
         clearDraft(); // ya vive en la nube: se descarta el borrador local
         router.replace(`/crear?id=${data.id}`);
       } else {
-        setCloudMessage("Guardado en tu cuenta.");
+        markIssued(q);
+        setNotice("Guardado en tu cuenta.");
       }
     } catch {
       setShareError("No hay conexión. Revisá tu internet e intentá otra vez.");
@@ -266,32 +489,35 @@ function EditorForm({
     setCloudBusy(false);
   }
 
-  function pickCustomer(id: string) {
+  function fillCustomer(c: RecentCustomer) {
+    for (const key of ["name", "company", "email", "phone", "address", "taxId"] as const) {
+      setValue(`customer.${key}`, c[key], { shouldDirty: true, shouldValidate: true });
+    }
+  }
+  function pickSaved(id: string) {
     const c = cloud?.customers.find((x) => x.id === id);
     if (!c) {
       setCustomerId(null);
       return;
     }
     setCustomerId(c.id);
-    for (const key of ["name", "company", "email", "phone", "address", "taxId"] as const) {
-      setValue(`customer.${key}`, c[key], { shouldDirty: true, shouldValidate: true });
-    }
+    fillCustomer(c);
   }
 
   /** Vista previa del PDF con marca de agua; se abre en una pestaña para que funcione en el celular. */
   async function previewDesign() {
     const q = await validQuote("ver la vista previa");
     if (!q) return;
-    const tab = window.open("", "_blank");
+    const win = window.open("", "_blank");
     setPdfBusy(true);
     try {
       const { blob } = await requestQuotePdf(q, { preview: true });
       const url = URL.createObjectURL(blob);
-      if (tab) tab.location.href = url;
+      if (win) win.location.href = url;
       else window.location.assign(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      tab?.close();
+      win?.close();
       setShareError(
         err instanceof PdfRequestError ? err.message : "No pudimos generar la vista previa.",
       );
@@ -301,29 +527,70 @@ function EditorForm({
     }
   }
 
-  async function shareWhatsapp() {
-    const q = await validQuote("compartir el presupuesto");
-    if (!q) return;
-    const message = buildWhatsappMessage({ quote: q, total: totals.total, currency: q.currency });
-    window.open(buildWhatsappUrl(message, q.customer.phone), "_blank", "noopener,noreferrer");
+  /** Nuevo presupuesto: conserva negocio, logo y condiciones; cambia número, cliente y conceptos. */
+  function startNew() {
+    if (quoteId) {
+      router.push("/crear");
+      return;
+    }
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    const prev = getValues() as QuoteDraft;
+    persistBusiness(prev);
+    clearDraft();
+    reset(newQuoteFrom(prev, taken));
+    setDone(false);
+    setZeroPrompt(null);
+    setIssues([]);
+    setShareError("");
+    setNotice("");
+    setCustomerId(null);
+    setSavedLabel("");
+    setTab("edit");
+    setTimeout(() => document.getElementById("customer-name")?.focus(), 50);
   }
 
-  function clear() {
+  /** Borra todo: borrador, negocio, logo y clientes recientes de este dispositivo. */
+  function clearAll() {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     clearDraft();
+    clearBusiness();
     reset(defaultQuote());
+    setRecent([]);
+    setBusinessOpen(true);
     setSavedLabel("");
-    setConfirmClear(false);
+    setDone(false);
+    setIssues([]);
     setShareError("");
   }
+
+  function importItems(incoming: (QuoteItemInput & { group: string })[]) {
+    const now = (getValues("items") ?? []) as QuoteItemInput[];
+    const blank =
+      now.length === 1 &&
+      !String(now[0].description).trim() &&
+      Number(String(now[0].unitPrice).replace(",", ".")) === 0;
+    const merged = appendItems(blank ? [] : now, incoming).slice(0, MAX_ITEMS);
+    setValue("items", merged, { shouldDirty: true, shouldValidate: false });
+    setNotice(`Se agregaron ${incoming.length} concepto${incoming.length === 1 ? "" : "s"}.`);
+    const first = merged.findIndex((i) => i.id === incoming[0]?.id);
+    setFocusReq({ index: Math.max(0, first), col: "desc", nonce: Date.now() });
+  }
+
+  const banner = "rounded-lg border px-4 py-3 text-sm";
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-6">
           <Logo />
           <div className="flex items-center gap-2">
-            <p className="sr-only text-xs text-muted-foreground sm:not-sr-only" role="status">
+            <p
+              className={cn(
+                "sr-only text-xs sm:not-sr-only",
+                saveFailed ? "font-medium text-destructive" : "text-muted-foreground",
+              )}
+              role="status"
+            >
               {savedLabel}
             </p>
             <Link
@@ -335,7 +602,7 @@ function EditorForm({
           </div>
         </div>
         <div
-          className="mx-auto flex max-w-7xl gap-1 px-4 pb-2 sm:px-6 lg:hidden"
+          className="mx-auto flex max-w-[1500px] gap-1 px-4 pb-2 sm:px-6 lg:hidden"
           role="tablist"
           aria-label="Vista"
         >
@@ -352,7 +619,7 @@ function EditorForm({
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                "flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors",
+                "flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors",
                 tab === id ? "bg-ink text-white" : "bg-muted text-muted-foreground",
               )}
             >
@@ -362,34 +629,68 @@ function EditorForm({
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
+      <ActionBar
+        total={totals.total}
+        currency={currency}
+        count={values.items?.length ?? 0}
+        authenticated={entitlements.authenticated}
+        cloudFeatures={entitlements.cloudFeatures}
+        quoteId={quoteId}
+        readOnly={readOnly}
+        busy={pdfBusy}
+        cloudBusy={cloudBusy}
+        nativeShare={nativeShare}
+        downloadDisabled={designLocked || exhausted}
+        usage={usage}
+        onDownload={() => guarded("download")}
+        onShare={() => guarded("share")}
+        onWhatsapp={() => guarded("whatsapp")}
+        onSave={saveToCloud}
+        onNew={startNew}
+        onClear={clearAll}
+      />
+
+      <main className="mx-auto grid w-full max-w-[1500px] flex-1 gap-6 px-4 py-5 sm:px-6 max-lg:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] xl:grid-cols-[minmax(0,1fr)_minmax(400px,480px)]">
         <form
           noValidate
           onSubmit={(e) => e.preventDefault()}
-          className={cn("space-y-5", tab === "preview" && "hidden lg:block lg:space-y-5")}
+          className={cn("min-w-0 space-y-4", tab === "preview" && "hidden lg:block lg:space-y-4")}
           aria-label="Editor de presupuesto"
         >
           {shareError && (
-            <p
+            <div
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              className={cn(banner, "border-destructive/30 bg-destructive/5 text-destructive")}
+              data-testid="error-summary"
             >
-              {shareError}
-            </p>
+              <p className="font-medium">{shareError}</p>
+              {issues.length > 0 && !quoteIsValid && (
+                <ul className="mt-1.5 space-y-0.5">
+                  {issues.map((i) => (
+                    <li key={`${i.path}-${i.message}`}>
+                      <button
+                        type="button"
+                        className="text-left underline underline-offset-2"
+                        onClick={() => focusPath(i.path)}
+                      >
+                        {i.message}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           {cloud?.notFound && (
             <p
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              className={cn(banner, "border-destructive/30 bg-destructive/5 text-destructive")}
             >
               No encontramos ese presupuesto en tu cuenta. Podés armar uno nuevo acá.
             </p>
           )}
           {readOnly && (
-            <p
-              role="status"
-              className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-ink"
-            >
+            <p role="status" className={cn(banner, "border-border bg-white text-ink")}>
               Modo lectura: tu plan Pro no está vigente, así que no podés guardar cambios en este
               presupuesto. Igual podés descargarlo.{" "}
               <Link href="/dashboard/plan" className="font-medium underline underline-offset-4">
@@ -398,49 +699,184 @@ function EditorForm({
             </p>
           )}
           {restored && (
-            <p className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-muted-foreground">
+            <p className={cn(banner, "border-border bg-white text-muted-foreground")}>
               {entitlements.authenticated
-                ? "Retomamos el borrador que dejaste en este dispositivo. Podés seguir editándolo o limpiarlo para empezar de cero."
+                ? "Retomamos el borrador que dejaste en este dispositivo. Podés seguir editándolo o empezar uno nuevo desde el menú ⋯."
                 : "Recuperamos el borrador que tenías guardado en este dispositivo."}
             </p>
           )}
-          <IssuerSection
+          {zeroPrompt && (
+            <div
+              role="alertdialog"
+              aria-label="Conceptos con precio cero"
+              className={cn(
+                banner,
+                "flex flex-wrap items-center gap-3 border-amber-300 bg-amber-50 text-amber-900",
+              )}
+              data-testid="zero-prompt"
+            >
+              <TriangleAlert className="size-4 shrink-0" aria-hidden />
+              <p className="min-w-0 flex-1">
+                Hay {zeroIndexes.length} concepto{zeroIndexes.length === 1 ? "" : "s"} con precio 0.
+                Puede ser correcto (por ejemplo, un ítem incluido), pero conviene revisarlo.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-10"
+                onClick={() => {
+                  setZeroPrompt(null);
+                  setTab("edit");
+                  setFocusReq({ index: zeroIndexes[0], col: "price", nonce: Date.now() });
+                }}
+              >
+                Revisar
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                className="h-10"
+                onClick={() => guarded(zeroPrompt, true)}
+              >
+                Continuar igual
+              </Button>
+            </div>
+          )}
+          {done && (
+            <div
+              role="status"
+              className={cn(
+                banner,
+                "flex flex-wrap items-center gap-3 border-emerald-200 bg-emerald-50 text-emerald-900",
+              )}
+              data-testid="done-banner"
+            >
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+              <p className="min-w-0 flex-1">
+                Presupuesto listo. ¿Hacés otro? Conservamos tu negocio, tu logo y tus condiciones.
+              </p>
+              <Button type="button" size="lg" className="h-10" onClick={startNew}>
+                Crear otro presupuesto
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="h-10"
+                onClick={() => setDone(false)}
+              >
+                Seguir editando
+              </Button>
+            </div>
+          )}
+          {notice && (
+            <p
+              role="status"
+              className={cn(banner, "border-border bg-white text-ink")}
+              data-testid="notice"
+            >
+              {notice}
+            </p>
+          )}
+
+          <BusinessCard
             register={register}
             errors={formState.errors}
             watch={watch}
             setValue={setValue}
+            open={businessOpen}
+            onOpenChange={setBusinessOpen}
           />
-          {entitlements.cloudFeatures && (cloud?.customers.length ?? 0) > 0 && (
-            <div className="rounded-xl border border-border bg-white p-5 sm:p-6">
-              <label htmlFor="saved-customer" className="block text-xs font-medium text-ink">
-                Usar un cliente guardado
-              </label>
-              <Select
-                id="saved-customer"
-                className="mt-1.5"
-                value={customerId ?? ""}
-                onChange={(e) => pickCustomer(e.target.value)}
-              >
-                <option value="">Escribir los datos a mano</option>
-                {cloud?.customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                    {c.company ? ` · ${c.company}` : ""}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          <CustomerSection register={register} errors={formState.errors} />
-          <DetailsSection register={register} errors={formState.errors} />
-          <ItemsSection
-            control={control}
+
+          <EssentialsCard
             register={register}
             errors={formState.errors}
-            totals={totals}
-            currency={currency}
+            titlePlaceholder={suggestedTitle}
+            saved={entitlements.cloudFeatures ? (cloud?.customers ?? []) : []}
+            recent={recent}
+            customerId={customerId}
+            onPickSaved={pickSaved}
+            onPickRecent={(i) => recent[i] && fillCustomer(recent[i])}
+            moreOpen={customerMoreOpen}
+            onMoreOpenChange={setCustomerMoreOpen}
           />
-          <AdjustmentsSection control={control} register={register} errors={formState.errors} />
+
+          <section
+            className="rounded-xl border border-border bg-white p-4 sm:p-5"
+            aria-labelledby="items-heading"
+            data-testid="items-card"
+          >
+            <div className="mb-3 flex items-center gap-2">
+              <h2 id="items-heading" className="font-display text-lg font-semibold text-ink">
+                Conceptos
+              </h2>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                {values.items?.length ?? 0}
+              </span>
+              {zeroIndexes.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-xs text-amber-800">
+                  <Layers className="hidden" aria-hidden />
+                  {zeroIndexes.length} con precio 0
+                </span>
+              )}
+            </div>
+            <ItemsTable
+              control={control}
+              register={register}
+              getValues={getValues}
+              setValue={setValue}
+              errors={formState.errors}
+              amounts={amounts}
+              currency={currency}
+              onImport={() => setImportOpen(true)}
+              focusRequest={focusReq}
+            />
+            <TotalsPanel
+              control={control}
+              register={register}
+              errors={formState.errors}
+              totals={totals}
+              currency={currency}
+              open={adjustOpen}
+              onOpenChange={setAdjustOpen}
+              summary={adjustSummary}
+            />
+          </section>
+
+          <DetailsCard
+            register={register}
+            errors={formState.errors}
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+            summary={detailsSummary}
+            numberHint={duplicateNumber ? "Ya usaste este número en otro presupuesto." : undefined}
+          />
+
+          {activePrivate && (
+            <Collapsible
+              id="custom-fields"
+              title={`Datos de «${activePrivate.name}»`}
+              open
+              onOpenChange={() => {}}
+            >
+              <CustomFieldsSection
+                template={activePrivate}
+                values={values.customFieldValues ?? {}}
+                setValue={setValue}
+                disabled={readOnly}
+              />
+            </Collapsible>
+          )}
+        </form>
+
+        <aside
+          className={cn(
+            "min-w-0 space-y-3 lg:sticky lg:top-[7.5rem] lg:max-h-[calc(100dvh-8.25rem)] lg:self-start lg:overflow-y-auto",
+            tab === "edit" && "hidden lg:block",
+          )}
+          aria-label="Vista previa y diseño"
+        >
           <DesignSection
             templateId={values.templateId}
             accentColor={values.accentColor ?? ""}
@@ -451,150 +887,63 @@ function EditorForm({
             onPreview={previewDesign}
             previewBusy={pdfBusy}
           />
-          {activePrivate && (
-            <CustomFieldsSection
-              template={activePrivate}
-              values={values.customFieldValues ?? {}}
-              setValue={setValue}
-              disabled={readOnly}
-            />
-          )}
-        </form>
 
-        <aside
-          className={cn("lg:sticky lg:top-20 lg:self-start", tab === "edit" && "hidden lg:block")}
-        >
-          {activePrivate ? (
-            <PdfPreview quote={values} />
+          {!activePrivate && (
+            <div
+              className="flex gap-1 rounded-lg bg-muted p-1 text-xs font-medium"
+              role="group"
+              aria-label="Tipo de vista previa"
+            >
+              {(
+                [
+                  ["fast", "Vista rápida"],
+                  ["pdf", "Páginas del PDF"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={previewMode === id}
+                  onClick={() => setPreviewMode(id)}
+                  className={cn(
+                    "min-h-9 flex-1 rounded-md px-2",
+                    previewMode === id ? "bg-white text-ink shadow-sm" : "text-muted-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {activePrivate || previewMode === "pdf" ? (
+            <PdfPreview quote={deferred} />
           ) : (
             <FitToWidth>
               <QuotePreview
                 quote={{
-                  ...values,
-                  accentColor: entitlements.allowCustomColor ? values.accentColor : "",
+                  ...deferred,
+                  accentColor: entitlements.allowCustomColor ? deferred.accentColor : "",
                 }}
-                totals={totals}
+                totals={deferredTotals}
               />
             </FitToWidth>
           )}
-          <div className="mx-auto mt-5 max-w-[640px] space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="lg"
-                className="h-10 px-4"
-                disabled={
-                  pdfBusy ||
-                  designLocked ||
-                  (entitlements.authenticated && entitlements.downloadsRemaining === 0)
-                }
-                onClick={() => downloadPdf(false)}
-              >
-                {pdfBusy ? (
-                  <Loader2 className="animate-spin" data-icon="inline-start" />
-                ) : (
-                  <Download data-icon="inline-start" />
-                )}
-                {entitlements.authenticated ? "Descargar PDF" : "Crear cuenta para descargar"}
-              </Button>
-              {nativeShare && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="h-10 px-4"
-                  disabled={pdfBusy || designLocked}
-                  onClick={() => downloadPdf(true)}
+
+          <div className="mx-auto max-w-[640px] space-y-2 pb-2 text-xs text-muted-foreground">
+            <p>{usage}</p>
+            {exhausted && (
+              <p>
+                <Link
+                  href="/#precios"
+                  className="font-medium text-ink underline underline-offset-4"
                 >
-                  <Share2 data-icon="inline-start" /> Compartir PDF
-                </Button>
-              )}
-              {entitlements.cloudFeatures ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="h-10 px-4"
-                  disabled={cloudBusy || readOnly}
-                  onClick={saveToCloud}
-                >
-                  {cloudBusy ? (
-                    <Loader2 className="animate-spin" data-icon="inline-start" />
-                  ) : (
-                    <Cloud data-icon="inline-start" />
-                  )}
-                  {quoteId ? "Guardar cambios" : "Guardar en la nube"}
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="h-10 px-4"
-                onClick={shareWhatsapp}
-              >
-                <MessageCircle data-icon="inline-start" /> WhatsApp
-              </Button>
-              {quoteId ? null : confirmClear ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="lg"
-                    className="h-10"
-                    onClick={clear}
-                  >
-                    Sí, borrar todo
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="lg"
-                    className="h-10"
-                    onClick={() => setConfirmClear(false)}
-                  >
-                    Cancelar
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="h-10"
-                  onClick={() => setConfirmClear(true)}
-                >
-                  <Eraser data-icon="inline-start" /> Limpiar borrador
-                </Button>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground" role="status" data-testid="download-usage">
-              {!entitlements.authenticated
-                ? `Podés armar y previsualizar sin cuenta. Para descargar el PDF necesitás una cuenta gratuita (${LIMITS.freeMonthlyDownloads} descargas por mes).`
-                : entitlements.downloadLimit === null
-                  ? "Plan Pro: descargas con uso razonable."
-                  : entitlements.downloadsRemaining > 0
-                    ? `Te quedan ${entitlements.downloadsRemaining} de ${entitlements.downloadLimit} descargas este mes.`
-                    : `Usaste tus ${entitlements.downloadLimit} descargas de este mes.`}
-              {entitlements.authenticated && entitlements.downloadsRemaining === 0 && (
-                <>
-                  {" "}
-                  <Link
-                    href="/#precios"
-                    className="font-medium text-ink underline underline-offset-4"
-                  >
-                    Ver planes
-                  </Link>
-                </>
-              )}
-            </p>
-            {cloudMessage && (
-              <p role="status" className="text-sm text-ink">
-                {cloudMessage}
+                  Ver planes
+                </Link>
               </p>
             )}
             {entitlements.authenticated && !entitlements.cloudFeatures && (
-              <p className="text-xs text-muted-foreground">
+              <p>
                 Con el plan Pro guardás tus presupuestos en la nube, gestionás clientes y seguís su
                 estado.{" "}
                 <Link
@@ -606,18 +955,25 @@ function EditorForm({
               </p>
             )}
             {designLocked && (
-              <p className="text-xs text-ink">
+              <p className="text-ink">
                 El diseño elegido es premium: para descargarlo necesitás el Pack Premium. Podés ver
-                la vista previa en la sección &quot;Diseño del PDF&quot;.
+                la vista previa arriba.
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p>
               WhatsApp abre un mensaje con el resumen. El PDF no se adjunta solo: descargalo y
               adjuntalo en la conversación.
             </p>
           </div>
         </aside>
       </main>
+
+      <ImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        existing={values.items?.length ?? 0}
+        onImport={importItems}
+      />
     </div>
   );
 }

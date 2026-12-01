@@ -1,0 +1,4 @@
+.frames/
+.render/
+.build/
+.build-*.mp4

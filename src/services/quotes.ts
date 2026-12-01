@@ -358,3 +358,14 @@ export async function recentQuotes(userId: string, take = 5): Promise<QuoteSumma
   const rows = await db.quote.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, take });
   return rows.map(toSummary);
 }
+
+/** Números de presupuesto ya usados por la persona (más recientes primero), para sugerir el siguiente sin repetir. */
+export async function recentQuoteNumbers(userId: string, take = 300): Promise<string[]> {
+  const rows = await db.quote.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { number: true },
+  });
+  return rows.map((r) => r.number);
+}

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>serie-herramientas-ep01-photopea</title>
+<!--
+  Composición del episodio 1 (1080×1920, 30 fps, 29,2 s). render.mjs llama a window.renderFrame(n) por
+  cada cuadro y toma una captura; todo se calcula a partir del tiempo. Datos inyectados por render.mjs:
+  window.TL (timeline.json), window.CURSOR (cursor.json), window.VOZ (duración de cada línea de voz).
+  Las capturas de Photopea (.frames/pNNNN.jpg) son REALES; cámara, subtítulos y cursor se dibujan acá.
+  Zonas seguras: textos clave entre y = 215 y y = 1500, x = 70–930.
+-->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../../../assets/fonts/inter-latin-400-normal.woff)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../../../../assets/fonts/inter-latin-700-normal.woff)}
+@font-face{font-family:Bricolage;font-weight:700;src:url(../../../../../assets/fonts/bricolage-grotesque-latin-700-normal.woff)}
+:root{--navy:#14213d;--orange:#f08a3c;--cta:#d9480f;--mute:#c9d1e2}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--navy);font-family:Inter,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(1200px 900px at 92% 100%,rgba(240,138,60,.22),transparent 62%),radial-gradient(900px 700px at 0% 0%,rgba(255,255,255,.06),transparent 60%),var(--navy)}
+.abs{position:absolute}
+.h{font-family:Bricolage,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02}
+.brand{display:flex;align-items:center;gap:14px;font-family:Bricolage;font-weight:700;font-size:34px}
+.brand i{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:rgba(255,255,255,.1)}
+.brand .lab{color:var(--orange)}
+#card{position:absolute;left:40px;top:300px;width:1000px;height:950px;border-radius:30px;overflow:hidden;background:#262626;box-shadow:0 36px 90px rgba(0,0,0,.55);transform-origin:50% 50%}
+#card img.layer{position:absolute;display:block;max-width:none}
+#cursor{position:absolute;width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+#ripple{position:absolute;width:70px;height:70px;border-radius:50%;border:5px solid var(--orange);pointer-events:none;opacity:0}
+.lbl{position:absolute;top:22px;font-weight:700;font-size:34px;border-radius:999px;padding:10px 26px;background:var(--navy);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#subs{position:absolute;left:70px;top:1290px;width:940px;height:190px;display:flex;align-items:center;justify-content:center;text-align:center}
+#subs .line{font-family:Bricolage;font-weight:700;font-size:88px;line-height:1.02;letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 6px 20px rgba(0,0,0,.5)}
+#subs .w{display:inline-block;margin:0 .14em;opacity:0}
+#subs .w.o{color:var(--orange)}
+#close{position:absolute;inset:0;opacity:0}
+.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="abs brand" style="left:70px;top:215px"><i><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#f08a3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l5 5v11H5z"/><path d="M9 14h6M9 17.5h3"/></svg></i><div>Atajo<span class="lab">Lab</span></div></div>
+  <div class="abs" style="right:70px;top:226px;font-size:26px;font-weight:700;color:var(--mute);letter-spacing:.04em">Herramientas que nadie te cuenta · 01</div>
+
+  <div id="card">
+    <img id="src" class="layer" alt="">
+    <img id="before" class="layer" alt="" style="opacity:0">
+    <img id="after" class="layer" alt="" style="opacity:0">
+    <div id="clip" class="abs" style="inset:0;overflow:hidden;opacity:0"><img id="after2" class="layer" alt=""></div>
+    <div id="divider" class="abs" style="top:0;bottom:0;width:6px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.5);opacity:0"></div>
+    <div id="lblB" class="lbl" style="left:22px;opacity:0">ANTES</div>
+    <div id="lblA" class="lbl" style="right:22px;opacity:0;background:var(--orange);color:#1c1204">DESPUÉS</div>
+    <div id="ripple"></div>
+    <svg id="cursor" viewBox="0 0 24 24" style="opacity:0"><path d="M4 2l15 9-6.5 1.6L9 19z" fill="#fff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </div>
+
+  <div id="subs"></div>
+
+  <div id="close">
+    <div class="abs h" id="cl-title" style="left:70px;top:290px;width:940px;text-align:center;font-size:178px;color:#fff">PHOTO<span style="color:var(--orange)">PEA</span></div>
+    <div class="abs" id="cl-sub" style="left:70px;top:480px;width:940px;text-align:center;font-size:40px;font-weight:700;color:var(--mute)">Editor de imágenes en tu navegador</div>
+    <div class="abs" id="cl-img" style="left:260px;top:570px;width:560px;height:610px;border-radius:26px;overflow:hidden;box-shadow:0 36px 90px rgba(0,0,0,.55);transform:rotate(-2.5deg)"><img id="cl-after" alt="" style="width:560px;display:block"></div>
+    <div class="abs pill" id="cl-cta" style="left:90px;top:1262px;width:900px;height:112px;background:var(--cta);font-size:44px;box-shadow:0 22px 50px rgba(0,0,0,.4)">Seguinos en @atajolab.tools</div>
+    <div class="abs" id="cl-more" style="left:70px;top:1392px;width:940px;text-align:center;font-size:38px;font-weight:700;color:#fff">para descubrir más herramientas</div>
+    <div class="abs" id="cl-note" style="left:70px;top:1470px;width:940px;text-align:center;font-size:24px;color:var(--mute)">Photopea es gratis con publicidad · No está afiliado a AtajoLab · Foto: dominio público (CC0)</div>
+  </div>
+  <div class="abs" id="note2" style="left:70px;top:1472px;width:940px;text-align:center;font-size:24px;color:var(--mute);opacity:0">Photopea: gratis con publicidad · no afiliado a AtajoLab</div>
+</div>
+
+<script>
+const FPS = 30;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const $ = (id) => document.getElementById(id);
+const TL = window.TL, CURSOR = window.CURSOR, VOZ = window.VOZ;
+const NF = CURSOR.length;                 // cuadros capturados de Photopea
+const VW = 1000, VH = 950;
+
+// ---------------------------------------------------------------- cámara sobre la captura real
+// (t, cx, cy, z): centro en píxeles CSS de la captura (1100×800) y zoom (px de video por px CSS)
+const CAM = [
+  [1.3, 550, 300, 1.45], [2.1, 550, 300, 1.45], [2.9, 555, 700, 1.6], [3.4, 555, 700, 1.6],
+  [3.4, 420, 430, 1.3], [6.4, 400, 430, 1.35],
+  [6.4, 380, 400, 1.25], [7.1, 380, 480, 1.5], [9.4, 390, 500, 1.55],
+  [9.4, 390, 420, 1.2], [9.8, 580, 400, 1.0], [10.4, 560, 420, 1.15], [14.0, 560, 420, 1.15], [14.2, 580, 400, 1.0], [15.0, 580, 400, 1.0],
+  [15.0, 390, 380, 1.25], [15.9, 380, 300, 1.6], [17.4, 380, 300, 1.6], [18.0, 600, 440, 1.0], [19.5, 600, 440, 1.0],
+];
+function cam(t) {
+  // segmentos continuos: se busca el último par [a,b] con a.t <= t < b.t y misma "escena"
+  let best = null;
+  for (let i = 0; i < CAM.length - 1; i++) {
+    const a = CAM[i], b = CAM[i + 1];
+    if (b[0] > a[0] && t >= a[0] && t < b[0]) best = [a, b];
+  }
+  if (!best) { const l = CAM.filter((c) => c[0] <= t).pop() || CAM[0]; return { cx: l[1], cy: l[2], z: l[3] }; }
+  const [a, b] = best, e = easeInOut(seg(t, a[0], b[0]));
+  return { cx: lerp(a[1], b[1], e), cy: lerp(a[2], b[2], e), z: lerp(a[3], b[3], e) };
+}
+
+function place(img, w, h, cx, cy, z) {
+  img.style.width = (w * z) + "px";
+  img.style.left = (VW / 2 - cx * z) + "px";
+  img.style.top = (VH / 2 - cy * z) + "px";
+}
+
+// ---------------------------------------------------------------- subtítulos animados
+const SUBS = TL.subtitulos.map((s) => {
+  const v = TL.voz.find((x) => x.id === s.voz), d = VOZ[s.voz];
+  return { ...s, a: v.inicio + s.desde * d, b: v.inicio + s.hasta * d };
+});
+SUBS.forEach((s, i) => { s.fin = Math.min(i + 1 < SUBS.length && SUBS[i + 1].a - s.b < 0.4 ? SUBS[i + 1].a : s.b + 0.35, s.b + 0.35); });
+const subsEl = $("subs");
+function renderSubs(t) {
+  const s = SUBS.find((x) => t >= x.a - 0.02 && t < x.fin);
+  if (!s) { if (subsEl.dataset.k) { subsEl.innerHTML = ""; subsEl.dataset.k = ""; } return; }
+  const key = s.texto;
+  if (subsEl.dataset.k !== key) {
+    const words = s.texto.split(" ").map((w) => ({ txt: w.replace(/\*/g, ""), o: w.includes("*") }));
+    const total = words.reduce((n, w) => n + w.txt.length, 0);
+    let cum = 0;
+    words.forEach((w) => { w.t = s.a + (cum / total) * (s.b - s.a) * 0.8; cum += w.txt.length; });
+    subsEl.innerHTML = `<div class="line">${words.map((w, i) => `<span class="w${w.o ? " o" : ""}" data-t="${w.t}">${w.txt}</span>`).join(" ")}</div>`;
+    subsEl.dataset.k = key;
+  }
+  subsEl.querySelectorAll(".w").forEach((el) => {
+    const p = easeOut((t - parseFloat(el.dataset.t)) / 0.18);
+    el.style.opacity = p;
+    el.style.transform = `translateY(${(1 - p) * 26}px) scale(${0.9 + 0.1 * p + (el.classList.contains("o") ? 0.06 * Math.sin(Math.PI * clamp((t - el.dataset.t) / 0.5)) : 0)})`;
+  });
+}
+
+// ---------------------------------------------------------------- imágenes
+const IMG = {};
+async function setSrc(el, src) { if (el.dataset.s !== src) { el.dataset.s = src; el.src = src; await el.decode().catch(() => {}); } }
+
+window.renderFrame = async (n) => {
+  const t = n / FPS;
+  const card = $("card"), srcImg = $("src"), bef = $("before"), aft = $("after"), clip = $("clip"), a2 = $("after2");
+  const E = TL.escenas;
+
+  // Tarjeta: entrada/salida entre escenas
+  const closing = t >= E.cierre[0] - 0.05;
+  const cardIn = easeOut(seg(t, 0, 0.35));
+  card.style.opacity = closing ? 1 - easeInOut(seg(t, 23.3, 23.7)) : 1;
+  card.style.transform = `scale(${lerp(0.94, 1, cardIn)})`;
+  card.style.display = t > 23.8 ? "none" : "block";
+
+  // Escena 1 (0–1.3): el resultado final, con zoom lento
+  const live = t >= E.inicio[0] && t < E.antesDespues[0];
+  const hook = t < E.inicio[0];
+  const ba = t >= E.antesDespues[0] && t < E.cierre[0];
+  srcImg.style.opacity = live ? 1 : 0;
+  if (live) {
+    const idx = Math.min(NF - 1, Math.max(0, Math.round(t * FPS)));
+    await setSrc(srcImg, `.frames/p${String(idx).padStart(4, "0")}.jpg`);
+    const c = cam(t);
+    place(srcImg, 1100, 800, c.cx, c.cy, c.z);
+    // cursor
+    const cu = CURSOR[idx] || [0, 0, 0, 0];
+    const cur = $("cursor"), rip = $("ripple");
+    const px = VW / 2 + (cu[0] - c.cx) * c.z, py = VH / 2 + (cu[1] - c.cy) * c.z;
+    cur.style.opacity = cu[3] ? 1 : 0;
+    cur.style.left = (px - 8) + "px"; cur.style.top = (py - 4) + "px";
+    cur.style.transform = `scale(${cu[2] ? 0.82 : 1})`;
+    rip.style.left = (px - 35) + "px"; rip.style.top = (py - 35) + "px";
+    rip.style.opacity = cu[2] ? 0.9 : 0;
+  } else { $("cursor").style.opacity = 0; $("ripple").style.opacity = 0; }
+
+  // Resultado (gancho): imagen final con zoom suave hacia las puntas
+  await setSrc(aft, "after.png"); await setSrc(bef, "before.png"); await setSrc(a2, "after.png");
+  const ow = 1280, oh = 1396;
+  if (hook) {
+    const z = lerp(1.0, 1.12, easeOut(t / 1.3)), w = VW * z;
+    aft.style.opacity = 1; aft.style.width = w + "px";
+    aft.style.left = (VW - w) / 2 + "px"; aft.style.top = (-40 * z) + "px";
+  } else aft.style.opacity = 0;
+
+  // Escena 7: antes / después
+  if (ba) {
+    const w = VW, h = w * oh / ow, top = -40;
+    for (const el of [bef, a2]) { el.style.width = w + "px"; el.style.left = "0px"; el.style.top = top + "px"; }
+    bef.style.opacity = 1; clip.style.opacity = 1;
+    // el divisor va de la derecha (todo "antes") a la izquierda (todo "después")
+    const d = t < 19.9 ? 1 : t < 21.35 ? 1 - easeInOut(seg(t, 19.9, 21.35)) : 0;
+    const x = d * VW;
+    clip.style.clipPath = `inset(0 0 0 ${x}px)`;
+    const dv = $("divider"); dv.style.opacity = (d > 0.01 && d < 0.99) ? 1 : 0; dv.style.left = (x - 3) + "px";
+    $("lblB").style.opacity = d > 0.12 ? 1 : 0; $("lblA").style.opacity = d < 0.88 ? 1 : 0;
+    const z = 1 + 0.04 * easeInOut(seg(t, 21.4, 23.4));
+    card.style.transform = `scale(${lerp(0.94, 1, cardIn) * z})`;
+  } else { bef.style.opacity = 0; clip.style.opacity = 0; $("divider").style.opacity = 0; $("lblB").style.opacity = 0; $("lblA").style.opacity = 0; }
+
+  // Aclaración sobre el origen del servicio (inicio y primeros planos)
+  $("note2").style.opacity = (t > 1.4 && t < 3.4) ? 1 : 0;
+
+  // Escena 8: cierre
+  const cl = $("close");
+  cl.style.opacity = easeInOut(seg(t, 23.4, 23.8));
+  const rise = (id, a, dy = 40) => { const p = easeOut(seg(t, a, a + 0.45)); const el = $(id); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; return el; };
+  rise("cl-title", 23.7, 60); rise("cl-sub", 24.15, 30);
+  const im = $("cl-img"), pi = easeOut(seg(t, 23.7, 24.3)); im.style.opacity = pi; im.style.transform = `rotate(-2.5deg) translateY(${(1 - pi) * 70}px) scale(${lerp(0.96, 1.03, easeInOut(seg(t, 23.7, 29.2)))})`;
+  await setSrc($("cl-after"), "after.png");
+  const cta = rise("cl-cta", 25.0, 50);
+  const pulse = t > 26.2 ? 1 + 0.025 * Math.sin((t - 26.2) * 2 * Math.PI * 1.1) : 1;
+  cta.style.transform += ` scale(${pulse})`;
+  rise("cl-more", 25.9, 24); rise("cl-note", 26.2, 10);
+
+  renderSubs(t);
+  // Los subtítulos de las líneas 6 (antes/después) y anteriores nunca coinciden con el cierre
+  if (closing) { subsEl.style.opacity = 0; } else subsEl.style.opacity = 1;
+};
+</script>
+</body>
+</html>

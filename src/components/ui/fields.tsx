@@ -5,7 +5,7 @@ const controlClass =
   "block w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground shadow-xs outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(controlClass, "h-10", className)} {...props} />;
+  return <input className={cn(controlClass, "h-11 sm:h-10", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
@@ -13,7 +13,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(controlClass, "h-10 pr-8", className)} {...props} />;
+  return <select className={cn(controlClass, "h-11 pr-8 sm:h-10", className)} {...props} />;
 }
 
 interface FieldProps {
@@ -33,11 +33,17 @@ export function Field({ label, error, hint, htmlFor, className, children }: Fiel
       </label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p
+          role="alert"
+          id={htmlFor ? `${htmlFor}-error` : undefined}
+          className="text-xs text-destructive"
+        >
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -54,7 +60,12 @@ type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
 export function TextField({ id, label, error, hint, wrapperClassName, ...props }: TextFieldProps) {
   return (
     <Field label={label} error={error} hint={hint} htmlFor={id} className={wrapperClassName}>
-      <Input id={id} aria-invalid={error ? true : undefined} {...props} />
+      <Input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        {...props}
+      />
     </Field>
   );
 }
@@ -77,7 +88,12 @@ export function TextAreaField({
 }: TextAreaFieldProps) {
   return (
     <Field label={label} error={error} hint={hint} htmlFor={id} className={wrapperClassName}>
-      <Textarea id={id} aria-invalid={error ? true : undefined} {...props} />
+      <Textarea
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        {...props}
+      />
     </Field>
   );
 }

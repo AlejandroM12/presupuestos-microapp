@@ -1,0 +1,224 @@
+{
+ "fps": 30,
+ "duracion": 26.4,
+ "voz": [
+  {
+   "id": "l1",
+   "inicio": 0.15
+  },
+  {
+   "id": "l2",
+   "inicio": 3.5
+  },
+  {
+   "id": "l3",
+   "inicio": 5.7
+  },
+  {
+   "id": "l4",
+   "inicio": 8.7
+  },
+  {
+   "id": "l5",
+   "inicio": 13.0
+  },
+  {
+   "id": "l6",
+   "inicio": 17.9
+  },
+  {
+   "id": "l7",
+   "inicio": 21.4
+  }
+ ],
+ "subtitulos": [
+  {
+   "voz": "l1",
+   "desde": 0.0,
+   "hasta": 0.58,
+   "texto": "EDITÁ ARCHIVOS DE *PHOTOSHOP*"
+  },
+  {
+   "voz": "l1",
+   "desde": 0.58,
+   "hasta": 1.0,
+   "texto": "SIN INSTALAR *NADA*"
+  },
+  {
+   "voz": "l2",
+   "desde": 0.0,
+   "hasta": 0.5,
+   "texto": "ABRÍ TU *FOTO*"
+  },
+  {
+   "voz": "l2",
+   "desde": 0.5,
+   "hasta": 1.0,
+   "texto": "O UN *PSD*"
+  },
+  {
+   "voz": "l3",
+   "desde": 0.0,
+   "hasta": 1.0,
+   "texto": "VARITA *MÁGICA*"
+  },
+  {
+   "voz": "l4",
+   "desde": 0.0,
+   "hasta": 1.0,
+   "texto": "¡EL COLOR, *EN VIVO*!"
+  },
+  {
+   "voz": "l5",
+   "desde": 0.0,
+   "hasta": 1.0,
+   "texto": "TEXTO · SOMBRAS · *CAPAS*"
+  },
+  {
+   "voz": "l6",
+   "desde": 0.0,
+   "hasta": 0.48,
+   "texto": "MIRÁ EL *ANTES*"
+  },
+  {
+   "voz": "l6",
+   "desde": 0.48,
+   "hasta": 1.0,
+   "texto": "Y EL *DESPUÉS*"
+  },
+  {
+   "voz": "l7",
+   "desde": 0.55,
+   "hasta": 1.0,
+   "texto": "SEGUINOS EN *ATAJOLAB*"
+  }
+ ],
+ "escenas": {
+  "gancho": [
+   0,
+   1.2
+  ],
+  "inicio": [
+   1.2,
+   3.4
+  ],
+  "abrir": [
+   3.4,
+   5.7
+  ],
+  "varita": [
+   5.7,
+   8.5
+  ],
+  "matiz": [
+   8.5,
+   13.6
+  ],
+  "texto": [
+   13.6,
+   17.7
+  ],
+  "antesDespues": [
+   17.7,
+   21.0
+  ],
+  "cierre": [
+   21.0,
+   26.4
+  ]
+ },
+ "efectos": [
+  {
+   "t": 0,
+   "tipo": "golpe"
+  },
+  {
+   "t": 1.12,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 3.3,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 3.5,
+   "tipo": "pop"
+  },
+  {
+   "t": 5.6,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 7.1,
+   "tipo": "tic"
+  },
+  {
+   "t": 8.5,
+   "tipo": "pop"
+  },
+  {
+   "t": 9.6,
+   "tipo": "barrido"
+  },
+  {
+   "t": 10.4,
+   "tipo": "barrido"
+  },
+  {
+   "t": 11.3,
+   "tipo": "barrido"
+  },
+  {
+   "t": 12.2,
+   "tipo": "barrido"
+  },
+  {
+   "t": 13.4,
+   "tipo": "pop"
+  },
+  {
+   "t": 14.3,
+   "tipo": "tecla"
+  },
+  {
+   "t": 14.4,
+   "tipo": "tecla"
+  },
+  {
+   "t": 14.5,
+   "tipo": "tecla"
+  },
+  {
+   "t": 14.6,
+   "tipo": "tecla"
+  },
+  {
+   "t": 14.7,
+   "tipo": "tecla"
+  },
+  {
+   "t": 16.2,
+   "tipo": "golpe"
+  },
+  {
+   "t": 17.6,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 18.9,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 20.9,
+   "tipo": "whoosh"
+  },
+  {
+   "t": 21.9,
+   "tipo": "pop"
+  },
+  {
+   "t": 23.6,
+   "tipo": "destello"
+  }
+ ]
+}

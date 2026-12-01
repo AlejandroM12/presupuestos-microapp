@@ -466,10 +466,11 @@ export function toQuoteItems(rows: ImportRow[]): (QuoteItemInput & { group: stri
   return rows.map((r) => ({
     id: newId(),
     description: r.description,
-    quantity: r.quantity,
+    // Se guardan con coma decimal, como los escribe la gente en Argentina (el esquema acepta ambas).
+    quantity: r.quantity.replace(".", ","),
     unit: r.unit,
-    unitPrice: r.unitPrice,
-    discountPercent: r.discountPercent,
+    unitPrice: r.unitPrice.replace(".", ","),
+    discountPercent: r.discountPercent.replace(".", ","),
     group: r.group,
   }));
 }

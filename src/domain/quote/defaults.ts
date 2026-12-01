@@ -1,4 +1,5 @@
 import { FREE_TEMPLATE_ID } from "@/domain/templates";
+import { nextQuoteNumber } from "./numbering";
 import type { QuoteDraft } from "./schema";
 import type { QuoteItemInput } from "./types";
 
@@ -64,4 +65,29 @@ export function validUntil(dateIso: string, validityDays: number): string {
   const [y, m, d] = dateIso.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + validityDays));
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Presupuesto nuevo que conserva lo que se repite (negocio, logo, moneda, validez, condiciones,
+ * impuestos y diseño) y cambia lo propio de cada trabajo. El número es el siguiente al último
+ * y nunca coincide con uno ya usado.
+ */
+export function newQuoteFrom(
+  prev: QuoteDraft,
+  taken: Iterable<string> = [],
+  date: Date = new Date(),
+): QuoteDraft {
+  const base = defaultQuote(date);
+  return {
+    ...base,
+    number: nextQuoteNumber(prev.number, [...taken, prev.number]),
+    currency: prev.currency,
+    validityDays: prev.validityDays,
+    paymentTerms: prev.paymentTerms,
+    terms: prev.terms,
+    issuer: { ...prev.issuer },
+    taxes: (prev.taxes ?? []).map((t) => ({ ...t, id: newId() })),
+    templateId: prev.templateId,
+    accentColor: prev.accentColor,
+  };
 }

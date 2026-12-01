@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>carrusel-lanzamiento-01</title>
+<!--
+  Carrusel de Instagram (5 × 1080×1350). Se renderiza con build-carrusel.mjs: ?s=1 … ?s=5.
+  Todo el material visual es real: PDF de la plantilla gratuita Minimalista (video v2) y capturas del
+  editor publicado (capturas/, ver capture-editor-ig.mjs). Textos y colores se editan abajo.
+  Márgenes seguros: 80 px a cada lado (la cuadrícula del perfil recorta ~34 px por lado).
+-->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../assets/fonts/inter-latin-400-normal.woff)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../assets/fonts/inter-latin-600-normal.woff)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../../assets/fonts/inter-latin-700-normal.woff)}
+@font-face{font-family:Bricolage;font-weight:700;src:url(../../../assets/fonts/bricolage-grotesque-latin-700-normal.woff)}
+:root{--navy:#14213d;--navy2:#0f1a31;--orange:#f08a3c;--cta:#d9480f;--mute:#c9d1e2}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1350px;overflow:hidden;background:var(--navy);font-family:Inter,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1350px;overflow:hidden;
+  background:radial-gradient(1000px 760px at 95% 105%,rgba(240,138,60,.26),transparent 62%),
+             radial-gradient(800px 600px at 0% 0%,rgba(255,255,255,.07),transparent 60%),var(--navy)}
+.abs{position:absolute}
+.h{font-family:Bricolage,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02}
+.o{color:var(--orange)}
+.sub{font-size:42px;line-height:1.28;color:var(--mute);font-weight:600}
+.brand{display:flex;align-items:center;gap:14px;font-family:Bricolage;font-weight:700;font-size:34px}
+.brand i{display:grid;place-items:center;width:56px;height:56px;border-radius:15px;background:rgba(255,255,255,.1)}
+.brand .lab{color:var(--orange)}
+.count{font-size:30px;font-weight:700;color:var(--mute);letter-spacing:.08em}
+.pill{display:inline-flex;align-items:center;gap:12px;border-radius:999px;font-weight:700}
+.card{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 34px 80px rgba(0,0,0,.5)}
+.crop{position:relative;overflow:hidden;background:#fff}
+.crop img{position:absolute;display:block}
+.phone{position:absolute;background:#0b1224;border:2px solid rgba(255,255,255,.2);border-radius:62px;padding:14px;box-shadow:0 36px 90px rgba(0,0,0,.55)}
+.phone .screen{position:relative;overflow:hidden;border-radius:48px;background:#fbf9f5}
+.phone .screen img{position:absolute;left:0;top:0;display:block}
+.ring{position:absolute;border:5px solid var(--orange);border-radius:14px;box-shadow:0 0 0 7px rgba(240,138,60,.2)}
+.tag{position:absolute;display:flex;align-items:center;gap:14px;background:var(--orange);color:#1c1204;font-weight:700;font-size:33px;border-radius:999px;padding:12px 28px 12px 14px;box-shadow:0 14px 30px rgba(0,0,0,.35);white-space:nowrap}
+.tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#1c1204;color:var(--orange);font-size:28px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const SRC = {
+  pdf: "../../video-src/assets/video-minimalista-v2.png", // 1547×2188, PDF real (plantilla gratuita Minimalista)
+  movNeg: "capturas/movil-negocio.png", movCon: "capturas/movil-conceptos.png", // 1170×2532 (iPhone 390×844 @3x)
+};
+const PW = 1547, PH = 2188;
+let RECTS = {};
+const $stage = document.getElementById("stage");
+const px = (n) => n + "px";
+
+const LOGO_SVG = (s = 34) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#f08a3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l5 5v11H5z"/><path d="M9 14h6M9 17.5h3"/></svg>`;
+const chrome = (n) => `
+  <div class="abs brand" style="left:80px;top:60px"><i>${LOGO_SVG()}</i><div>Atajo<span class="lab">Lab</span> Presupuestos</div></div>
+  <div class="abs count" style="right:80px;top:72px">${n}/5</div>`;
+
+/** Recorte del PDF: región (x,y,w,h) del PNG original mostrada a `scale`. */
+const pdfCrop = (region, scale, extra = "") => {
+  const [x, y, w, h] = region;
+  return `<div class="crop" style="width:${w * scale}px;height:${h * scale}px;${extra}"><img src="${SRC.pdf}" style="width:${PW * scale}px;left:${-x * scale}px;top:${-y * scale}px"></div>`;
+};
+
+function slide1() {
+  const s = 0.37; // PDF: 572 px de ancho
+  return `
+  <div class="abs brand" style="left:80px;top:60px"><i>${LOGO_SVG()}</i><div>Atajo<span class="lab">Lab</span> Presupuestos</div></div>
+  <div class="abs pill" style="right:80px;top:62px;border:3px solid var(--orange);color:var(--orange);font-size:32px;padding:8px 26px">Deslizá →</div>
+  <div class="abs h" style="left:80px;top:150px;width:920px;font-size:106px">¿Todavía hacés<br>presupuestos<br><span class="o">a mano?</span></div>
+  <div class="abs sub" style="left:80px;top:500px;font-size:46px;color:#fff">Hay una forma más simple.</div>
+
+  <!-- Informal: ilustración de un mensaje suelto -->
+  <div class="abs" style="left:70px;top:690px;width:380px;transform:rotate(-4deg);opacity:.94">
+    <div class="pill" style="background:rgba(255,255,255,.16);color:#d6dcea;font-size:30px;padding:10px 26px;margin-bottom:16px">Informal</div>
+    <div style="background:#e7efe3;color:#1d2a1b;border-radius:32px 32px 32px 8px;padding:26px 30px;font-size:33px;line-height:1.3;box-shadow:0 22px 50px rgba(0,0,0,.4)">
+      presu: aceite 15 mil, filtros 8, mano de obra 20… más o menos 45 mil
+    </div>
+    <div style="margin:14px 0 0 70px;background:#e7efe3;color:#1d2a1b;border-radius:32px 32px 8px 32px;padding:18px 26px;font-size:33px;box-shadow:0 18px 40px rgba(0,0,0,.35)">dale, te confirmo</div>
+  </div>
+
+  <!-- Profesional: PDF real -->
+  <div class="abs" style="left:430px;top:620px;transform:rotate(3deg)">
+    <div class="pill" style="background:var(--orange);color:#1c1204;font-size:32px;padding:10px 28px 10px 20px;margin-bottom:16px;position:relative;z-index:2">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1c1204" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Profesional</div>
+    <div class="card" style="box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 6px rgba(240,138,60,.35)">${pdfCrop([0, 0, PW, 1560], s)}</div>
+  </div>`;
+}
+
+function slide2() {
+  const SW = 420, SH = 880;                         // pantalla visible de cada celular (px)
+  const k = SW / 390;                               // píxeles CSS de la captura → slide
+  const phone = (img, left, top, rot, rects) => `
+    <div class="phone" style="left:${left}px;top:${top}px;width:${SW + 28}px;height:${SH + 28}px;transform:rotate(${rot}deg)">
+      <div class="screen" style="width:${SW}px;height:${SH}px"><img src="${img}" style="width:${SW}px">
+        ${rects.map((r) => `<div class="ring" style="left:${r.x * k - 6}px;top:${r.y * k - 6}px;width:${r.w * k + 12}px;height:${r.h * k + 12}px"></div>`).join("")}
+      </div></div>`;
+  const n = RECTS.movilNegocio, c = RECTS.movilConceptos;
+  return `${chrome(2)}
+  <div class="abs h" style="left:80px;top:150px;width:900px;font-size:84px">Completá los datos de tu trabajo</div>
+  <div class="abs sub" style="left:80px;top:345px;width:900px">Tu negocio, cliente, servicios y precios.</div>
+  ${phone(SRC.movNeg, 110, 520, -5, [n.logo, n.nombre])}
+  ${phone(SRC.movCon, 540, 580, 5, [c.desc1, c.precio1])}
+  <div class="tag" style="left:80px;top:1230px;"><b>1</b>Tu negocio y tu logo</div>
+  <div class="tag" style="right:80px;top:1230px;"><b>2</b>Servicios y precios</div>`;
+}
+
+function slide3() {
+  const left = 460, W = 540, s = W / PW, top = 500;   // PDF de 540 px de ancho, sin rotación (las guías apuntan con precisión)
+  const crop = [0, 0, PW, 1500];
+  // Puntos del documento (coordenadas del PNG original 1547×2188): logo, inicio de la descripción, inicio de la tabla
+  const targets = [
+    { x: 330, y: 175, label: "Tu logo", n: 1 },
+    { x: 112, y: 596, label: "Descripción", n: 2 },
+    { x: 112, y: 735, label: "Conceptos y precios", n: 3 },
+  ];
+  const tagTop = [520, 650, 780];
+  const lines = targets.map((t, i) => {
+    const x = left + t.x * s, y = top + t.y * s;
+    return `<line data-pill="${i}" x1="0" y1="${tagTop[i] + 33}" x2="${x}" y2="${y}" stroke="#f08a3c" stroke-width="4"/>
+            <circle cx="${x}" cy="${y}" r="12" fill="#f08a3c" stroke="rgba(240,138,60,.3)" stroke-width="12"/>`;
+  }).join("");
+  return `${chrome(3)}
+  <div class="abs h" style="left:80px;top:150px;width:920px;font-size:84px">Agregá tu logo y tus conceptos</div>
+  <div class="abs sub" style="left:80px;top:345px;width:900px">Un presupuesto que represente a tu negocio.</div>
+  <div class="abs card" style="left:${left}px;top:${top}px">${pdfCrop(crop, s)}</div>
+  <svg class="abs" style="left:0;top:0" width="1080" height="1350">${lines}</svg>
+  ${targets.map((t, i) => `<div class="tag" data-tag="${i}" style="left:80px;top:${tagTop[i]}px;font-size:30px"><b>${t.n}</b>${t.label}</div>`).join("")}
+  <div class="abs pill" style="left:80px;top:1190px;background:rgba(255,255,255,.14);color:#fff;font-size:34px;padding:16px 34px">Plantilla Minimalista · gratis</div>`;
+}
+
+function slide4() {
+  // Tabla completa con resaltado del total y, debajo, un acercamiento a los totales
+  const sA = 0.66, regionA = [90, 640, 1400, 540];             // 924 × 356
+  const sB = 1.32, regionB = [790, 1045, 690, 122];             // 911 × 161
+  return `${chrome(4)}
+  <div class="abs h" style="left:80px;top:150px;width:920px;font-size:84px">Tu presupuesto listo en PDF</div>
+  <div class="abs sub" style="left:80px;top:345px;width:900px">Con el total calculado automáticamente.</div>
+  <div class="abs card" style="left:78px;top:490px;transform:rotate(-2deg)">${pdfCrop(regionA, sA)}
+    <div class="ring" style="left:${(812 - regionA[0]) * sA}px;top:${(1048 - regionA[1]) * sA}px;width:${665 * sA}px;height:${130 * sA}px"></div></div>
+  <div class="abs card" style="left:86px;top:905px;transform:rotate(2deg);box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 0 8px var(--orange)">${pdfCrop(regionB, sB)}</div>
+  <div class="abs pill" style="left:80px;top:1190px;background:rgba(255,255,255,.14);color:#fff;font-size:34px;padding:16px 34px">Descargalo y compartilo con tu cliente</div>`;
+}
+
+function slide5() {
+  return `${chrome(5)}
+  <div class="abs h" id="t5" style="left:80px;top:145px;white-space:nowrap;font-size:132px">Empezá <span class="o">gratis</span></div>
+  <div class="abs sub" style="left:80px;top:335px;white-space:nowrap;font-size:41px;color:#fff">Creá tu próximo presupuesto en minutos.</div>
+  <div class="abs" style="left:80px;top:445px;width:920px;height:132px;border-radius:999px;background:var(--cta);display:flex;align-items:center;justify-content:center;gap:20px;font-size:44px;font-weight:700;letter-spacing:.01em;box-shadow:0 22px 50px rgba(0,0,0,.4)">
+    CREÁ TU PRESUPUESTO GRATIS
+    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </div>
+  <div class="abs" style="left:80px;top:606px;width:920px;text-align:center;font-size:52px;font-weight:700">presupuestos.atajolab.dev</div>
+  <div class="abs" style="left:80px;top:682px;width:920px;text-align:center;font-size:36px;color:#fff;font-weight:700">Enlace en la bio</div>
+  <div class="abs" style="left:80px;top:730px;width:920px;text-align:center;font-size:30px;color:var(--mute);font-weight:600">Armalo sin registrarte · PDF con cuenta gratuita</div>
+  <div class="abs card" style="left:153px;top:850px;transform:rotate(-3deg);transform-origin:50% 0;border-radius:22px 22px 0 0">${pdfCrop([0, 0, PW, 1400], 0.5)}</div>`;
+}
+
+(async () => {
+  try { RECTS = await (await fetch("capturas/rects.json")).json(); } catch (e) { RECTS = {}; }
+  const n = Number(new URLSearchParams(location.search).get("s") || 1);
+  $stage.innerHTML = [null, slide1, slide2, slide3, slide4, slide5][n]();
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  document.querySelectorAll("line[data-pill]").forEach((l) => {
+    const tag = document.querySelector(`[data-tag="${l.dataset.pill}"]`).getBoundingClientRect();
+    l.setAttribute("x1", tag.right - 6);
+    l.setAttribute("y1", tag.top + tag.height / 2);
+  });
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>
