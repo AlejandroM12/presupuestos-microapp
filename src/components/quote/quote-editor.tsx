@@ -41,6 +41,7 @@ import { LIMITS } from "@/lib/config/plans";
 import { looksLikeCustomTemplateId } from "@/domain/custom-template/access";
 import { isFirst, track } from "@/lib/analytics/client";
 import { useEntitlements } from "@/lib/use-entitlements";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { usePrivateTemplates } from "@/lib/use-private-templates";
 import { cn } from "@/lib/utils";
 import { ActionBar } from "./action-bar";
@@ -196,6 +197,7 @@ function EditorForm({
   const [issues, setIssues] = useState<Issue[]>([]);
   const [notice, setNotice] = useState("");
   const [done, setDone] = useState(false);
+  const [restoredShown, setRestoredShown] = useState(true);
   const [zeroPrompt, setZeroPrompt] = useState<"download" | "share" | "whatsapp" | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [nativeShare, setNativeShare] = useState(false);
@@ -225,6 +227,7 @@ function EditorForm({
     setRecent(loadBusiness().recentCustomers ?? []);
   }, []);
 
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const values = useWatch({ control }) as QuoteDraft;
   const deferredRaw = useDeferredValue(values);
   // Las filas agregadas pero sin completar no cuentan para validar, previsualizar ni exportar.
@@ -589,6 +592,19 @@ function EditorForm({
     setFocusReq({ index: Math.max(0, first), col: "desc", nonce: Date.now() });
   }
 
+  const designPanel = (
+    <DesignSection
+      templateId={values.templateId}
+      accentColor={values.accentColor ?? ""}
+      entitlements={entitlements}
+      purchasesOpen={purchasesOpen}
+      privateTemplates={privateTemplates}
+      setValue={setValue}
+      onPreview={previewDesign}
+      previewBusy={pdfBusy}
+    />
+  );
+
   const banner = "rounded-lg border px-4 py-3 text-sm";
 
   return (
@@ -711,11 +727,25 @@ function EditorForm({
               </Link>
             </p>
           )}
-          {restored && (
-            <p className={cn(banner, "border-border bg-white text-muted-foreground")}>
-              {entitlements.authenticated
-                ? "Retomamos el borrador que dejaste en este dispositivo. Podés seguir editándolo o empezar uno nuevo desde el menú ⋯."
-                : "Recuperamos el borrador que tenías guardado en este dispositivo."}
+          {restored && restoredShown && (
+            <p
+              className={cn(
+                banner,
+                "flex items-center gap-3 border-border bg-white py-2 text-xs text-muted-foreground",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                {entitlements.authenticated
+                  ? "Retomamos el borrador que dejaste en este dispositivo. Podés seguir editándolo o empezar uno nuevo desde el menú ⋯."
+                  : "Recuperamos el borrador que tenías guardado en este dispositivo."}
+              </span>
+              <button
+                type="button"
+                className="min-h-9 shrink-0 px-2 font-medium text-ink underline underline-offset-2"
+                onClick={() => setRestoredShown(false)}
+              >
+                Entendido
+              </button>
             </p>
           )}
           {zeroPrompt && (
@@ -857,6 +887,8 @@ function EditorForm({
             />
           </section>
 
+          {!isDesktop && designPanel}
+
           <DetailsCard
             register={register}
             errors={formState.errors}
@@ -890,16 +922,7 @@ function EditorForm({
           )}
           aria-label="Vista previa y diseño"
         >
-          <DesignSection
-            templateId={values.templateId}
-            accentColor={values.accentColor ?? ""}
-            entitlements={entitlements}
-            purchasesOpen={purchasesOpen}
-            privateTemplates={privateTemplates}
-            setValue={setValue}
-            onPreview={previewDesign}
-            previewBusy={pdfBusy}
-          />
+          {isDesktop && designPanel}
 
           {!activePrivate && (
             <div

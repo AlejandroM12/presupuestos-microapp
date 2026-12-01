@@ -127,7 +127,7 @@ export function ActionBar(p: ActionBarProps) {
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 px-3 lg:h-10"
+              className="h-11 min-w-11 px-3 max-sm:hidden lg:h-10"
               aria-label="Compartir PDF"
               disabled={p.busy || p.downloadDisabled}
               onClick={p.onShare}
@@ -140,7 +140,7 @@ export function ActionBar(p: ActionBarProps) {
             type="button"
             variant="outline"
             size="lg"
-            className="h-11 px-3 lg:h-10"
+            className={cn("h-11 min-w-11 px-3 lg:h-10", p.cloudFeatures && "max-sm:hidden")}
             aria-label="WhatsApp"
             onClick={p.onWhatsapp}
           >
@@ -152,7 +152,7 @@ export function ActionBar(p: ActionBarProps) {
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 px-3 lg:h-10"
+              className="h-11 min-w-11 px-3 lg:h-10"
               aria-label={p.quoteId ? "Guardar cambios" : "Guardar en la nube"}
               disabled={p.cloudBusy || p.readOnly}
               onClick={p.onSave}
@@ -186,6 +186,33 @@ export function ActionBar(p: ActionBarProps) {
                 onKeyDown={(e) => e.key === "Escape" && (setMenu(false), setConfirmClear(false))}
                 className="absolute bottom-full right-0 z-40 mb-2 w-72 rounded-lg border border-border bg-white p-1 shadow-lg lg:bottom-auto lg:top-full lg:mb-0 lg:mt-2"
               >
+                {p.nativeShare && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={cn(item, "sm:hidden")}
+                    disabled={p.busy || p.downloadDisabled}
+                    onClick={() => {
+                      setMenu(false);
+                      p.onShare();
+                    }}
+                  >
+                    <Share2 className="size-4" aria-hidden /> Compartir PDF
+                  </button>
+                )}
+                {p.cloudFeatures && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={cn(item, "sm:hidden")}
+                    onClick={() => {
+                      setMenu(false);
+                      p.onWhatsapp();
+                    }}
+                  >
+                    <MessageCircle className="size-4" aria-hidden /> WhatsApp
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"

@@ -295,10 +295,8 @@ export function ImportDialog({
                       )}
                     </div>
                     <div
-                      className="mt-2 grid gap-2"
-                      style={{
-                        gridTemplateColumns: `repeat(${Math.min(ncols, 6)}, minmax(0, 1fr))`,
-                      }}
+                      className="mt-2 grid gap-2 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
+                      style={{ "--n": Math.min(ncols, 6) } as React.CSSProperties}
                     >
                       {Array.from({ length: Math.min(ncols, 6) }, (_, i) => (
                         <div key={i}>
@@ -356,7 +354,7 @@ export function ImportDialog({
                   {ambiguousRows.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                       <TriangleAlert className="size-4 shrink-0" aria-hidden />
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                         Hay números como 1.250 que pueden leerse de dos formas. Usamos la más
                         probable (en Argentina el punto separa miles). Podés cambiarla fila por fila
                         o todas juntas.

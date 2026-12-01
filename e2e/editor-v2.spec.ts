@@ -583,6 +583,14 @@ test.describe("editor: planes y descarga", () => {
       ).rows.map((r) => r.groupLabel as string),
     );
     expect(saved).toEqual(["Materiales", "Mano de obra"]);
+    // La barra de acciones de Pro no se desborda en ningún ancho.
+    const offscreen = await page.evaluate(() =>
+      [...document.querySelectorAll("[data-testid=action-bar] button")]
+        .filter((e) => (e as HTMLElement).offsetParent !== null)
+        .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5)
+        .map((e) => e.getAttribute("aria-label")),
+    );
+    expect(offscreen).toEqual([]);
     // Siguiente número sin duplicar y crear otro presupuesto desde la nube.
     await page.getByRole("button", { name: "Más acciones" }).click();
     await page.getByRole("menuitem", { name: /Nuevo presupuesto/ }).click();
