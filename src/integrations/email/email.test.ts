@@ -12,7 +12,7 @@ const until = new Date("2026-07-10T12:00:00Z");
 
 describe("plantillas de email", () => {
   it("recuperación: incluye el enlace en HTML y texto, y declara vencimiento", () => {
-    const url = "https://presupuestos.atajolab.dev/recuperar/abc123";
+    const url = "https://presupuestos.atajolab.com.ar/recuperar/abc123";
     const m = passwordResetEmail("ana@example.com", url);
     expect(m.to).toBe("ana@example.com");
     expect(m.html).toContain(`href="${url}"`);

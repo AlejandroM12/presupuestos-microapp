@@ -59,7 +59,7 @@ export function PreviewMark({ m }: { m: PdfModel }) {
 }
 export const LEGAL_NOTE =
   "Presupuesto comercial. Este documento no constituye una factura ni tiene validez fiscal.";
-export const BRAND_NOTE = "Creado con AtajoLab Presupuestos · presupuestos.atajolab.dev";
+export const BRAND_NOTE = "Creado con AtajoLab Presupuestos · presupuestos.atajolab.com.ar";
 
 export function Logo({ src, style }: { src: string; style?: Style }) {
   if (!src) return null;

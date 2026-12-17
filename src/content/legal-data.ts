@@ -45,7 +45,7 @@ export const LEGAL_DATA: LegalData = {
   taxId: "",
   taxStatus: "",
   address: "",
-  // Correo oficial de AtajoLab (el que publica el sitio institucional atajolab.dev).
+  // Correo oficial de AtajoLab (el que publica el sitio institucional atajolab.com.ar).
   supportEmail: "atajolab.tools@gmail.com",
   priceTaxNote: "",
   jurisdiction:

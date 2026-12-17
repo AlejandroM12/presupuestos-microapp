@@ -3,7 +3,7 @@
 # y el Caddyfile principal ya hace `import sites/*.caddy`). No reemplaza ni reinicia otros sitios:
 # basta con recargar Caddy (`docker exec <caddy> caddy reload --config /etc/caddy/Caddyfile`).
 # Requisito: `presupuestos-app` debe estar en la red `agendia-edge` (PROXY_NETWORK).
-presupuestos.atajolab.dev {
+presupuestos.atajolab.dev, presupuestos.atajolab.com.ar {
 	encode zstd gzip
 	reverse_proxy presupuestos-app:3000 {
 		health_uri /api/health
