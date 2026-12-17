@@ -46,7 +46,7 @@ export const LEGAL_DATA: LegalData = {
   taxStatus: "",
   address: "",
   // Correo oficial de AtajoLab (el que publica el sitio institucional atajolab.com.ar).
-  supportEmail: "atajolab.tools@gmail.com",
+  supportEmail: "contacto@atajolab.com.ar",
   priceTaxNote: "",
   jurisdiction:
     "los tribunales ordinarios de la ciudad de Formosa, Argentina, sin perjuicio del derecho del consumidor a optar por el juez del lugar de cumplimiento de la obligación o de su domicilio, conforme al artículo 36 de la Ley 24.240",

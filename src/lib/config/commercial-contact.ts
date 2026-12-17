@@ -17,7 +17,7 @@ export function commercialWhatsappE164(): string | null {
 
 export function commercialEmail(): string {
   const raw = process.env.ATAJOLAB_COMMERCIAL_EMAIL?.trim();
-  return raw && raw.includes("@") ? raw : "atajolab.tools@gmail.com";
+  return raw && raw.includes("@") ? raw : "contacto@atajolab.com.ar";
 }
 
 export function hasCommercialWhatsapp(): boolean {

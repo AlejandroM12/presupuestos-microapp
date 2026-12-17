@@ -17,7 +17,7 @@ describe("textos legales", () => {
     const text = JSON.stringify(legal.LEGAL_PAGES);
     // Confirmados
     expect(text).toContain("Axel Alejandro Morel, que opera bajo el nombre comercial AtajoLab");
-    expect(text).toContain("atajolab.tools@gmail.com");
+    expect(text).toContain("contacto@atajolab.com.ar");
     expect(text).toContain("ciudad de Formosa");
     expect(text).toContain("Ley 24.240");
     expect(text).toContain("30 días corridos");
