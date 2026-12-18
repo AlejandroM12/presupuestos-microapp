@@ -10,7 +10,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=fff)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=fff)
 
-[**Probar la app →**](https://presupuestos.atajolab.dev) · [**Sitio de AtajoLab**](https://atajolab.dev) · [Crear un presupuesto sin registrarte](https://presupuestos.atajolab.dev/crear)
+[**Probar la app →**](https://presupuestos.atajolab.com.ar) · [**Sitio de AtajoLab**](https://atajolab.com.ar) · [Crear un presupuesto sin registrarte](https://presupuestos.atajolab.com.ar/crear)
 
 <img src="marketing/capturas/landing-escritorio.png" alt="Página principal de AtajoLab Presupuestos" width="860">
 
@@ -20,9 +20,9 @@
 
 ## ¿Qué es?
 
-AtajoLab Presupuestos es una microapp web, parte del ecosistema [AtajoLab](https://atajolab.dev), pensada para profesionales y pequeños negocios (talleres, construcción, técnicos, servicios en general) que necesitan armar presupuestos prolijos sin planillas ni herramientas complejas.
+AtajoLab Presupuestos es una microapp web, parte del ecosistema [AtajoLab](https://atajolab.com.ar), pensada para profesionales y pequeños negocios (talleres, construcción, técnicos, servicios en general) que necesitan armar presupuestos prolijos sin planillas ni herramientas complejas.
 
-Está **en producción** en <https://presupuestos.atajolab.dev>. Podés armar y previsualizar un presupuesto sin cuenta; para descargar el PDF final necesitás una cuenta gratuita.
+Está **en producción** en <https://presupuestos.atajolab.com.ar>. Podés armar y previsualizar un presupuesto sin cuenta; para descargar el PDF final necesitás una cuenta gratuita.
 
 > Los PDF son **presupuestos comerciales**: no son facturas ni tienen validez fiscal. La facturación electrónica (ARCA) no está implementada.
 
@@ -196,13 +196,13 @@ Ver [`docs/deploy.md`](docs/deploy.md), [`docs/backups.md`](docs/backups.md) y [
 
 ## Enlaces
 
-- Producto: <https://presupuestos.atajolab.dev>
-- AtajoLab: <https://atajolab.dev>
+- Producto: <https://presupuestos.atajolab.com.ar>
+- AtajoLab: <https://atajolab.com.ar>
 
 ---
 
 <div align="center">
 
-Hecho por **[AtajoLab](https://atajolab.dev)** · Software simple para negocios reales.
+Hecho por **[AtajoLab](https://atajolab.com.ar)** · Software simple para negocios reales.
 
 </div>

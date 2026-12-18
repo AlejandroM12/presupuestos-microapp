@@ -64,12 +64,12 @@ describe("adaptador de Resend (SDK simulado, sin envíos reales)", () => {
 
   it("con credenciales envía por Resend con el remitente configurado", async () => {
     process.env.RESEND_API_KEY = "re_test";
-    process.env.EMAIL_FROM = "AtajoLab <no-reply@atajolab.dev>";
+    process.env.EMAIL_FROM = "AtajoLab <no-reply@atajolab.com.ar>";
     send.mockResolvedValue({ data: { id: "1" }, error: null });
     const { getMailer } = await import("./mailer");
     await getMailer().send({ to: "a@b.co", subject: "Hola", html: "<p>x</p>", text: "x" });
     expect(send).toHaveBeenCalledWith({
-      from: "AtajoLab <no-reply@atajolab.dev>",
+      from: "AtajoLab <no-reply@atajolab.com.ar>",
       to: "a@b.co",
       subject: "Hola",
       html: "<p>x</p>",

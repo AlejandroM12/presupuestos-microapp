@@ -1,6 +1,6 @@
 # Despliegue
 
-> **Estado**: **desplegado** en el VPS (2026-11-17) en modalidad de validación controlada. Contenedores `presupuestos-app` y `presupuestos-db` healthy; HTTPS con Let's Encrypt en `presupuestos.atajolab.dev`; Caddy recargado sin reiniciar Agendia. Pagos y Resend deshabilitados a propósito. Detalle: `docs/PRODUCTION_CHECKLIST.md`.
+> **Estado**: **desplegado** en el VPS (2026-11-17) en modalidad de validación controlada. Contenedores `presupuestos-app` y `presupuestos-db` healthy; HTTPS con Let's Encrypt en `presupuestos.atajolab.com.ar`; Caddy recargado sin reiniciar Agendia. Pagos y Resend deshabilitados a propósito. Detalle: `docs/PRODUCTION_CHECKLIST.md`.
 
 ## Esquema
 
@@ -21,7 +21,7 @@ Acceso: `ssh -i ~/.ssh/<clave> deploy@<IP-DEL-VPS>`. Hallazgos verificados:
 - **Caddy no es un servicio del host: corre dentro del compose de Agendia** (red Docker `agendia-edge`), y su Caddyfile hace `import sites/*.caddy` desde `/opt/atajolab/apps/agendia/deploy/sites/`.
 - Agendia tiene su propio PostgreSQL y un servicio de backup/offsite propios: **no se reutilizan**; Presupuestos usa su propio contenedor `db` (perfil `own-db`).
 - `deploy` pertenece al grupo `docker`.
-- DNS `presupuestos.atajolab.dev` → `<IP-DEL-VPS>` y certificado Let's Encrypt emitido.
+- DNS `presupuestos.atajolab.com.ar` → `<IP-DEL-VPS>` y certificado Let's Encrypt emitido.
 - GHCR: autenticado en el VPS (`docker login`); imágenes app y migrate en uso.
 - Caddy: `deploy/sites/presupuestos.caddy` en el compose de Agendia; reload sin reinicio.
 - Cron del usuario `deploy`: billing horario, backup 03:15 UTC, monitor cada 5 min.
@@ -33,7 +33,7 @@ Acceso: `ssh -i ~/.ssh/<clave> deploy@<IP-DEL-VPS>`. Hallazgos verificados:
 - Red: `PROXY_NETWORK=agendia-edge` (la app se une a la red de Caddy; no publica puertos).
 - Base: servicio `db` incluido (`COMPOSE_PROFILES=own-db`), volumen propio, sin puertos publicados. Para backups, `PG_DOCKER_NETWORK=presupuestos_internal`.
 - Caddy: copiar `deploy/Caddyfile.snippet` a `/opt/atajolab/apps/agendia/deploy/sites/presupuestos.caddy` y recargar Caddy **sin reiniciarlo**. Es una modificación de una carpeta de Agendia: requiere autorización.
-- Cloudflare: crear un registro `A presupuestos → <IP-DEL-VPS>` (o el mismo tipo que use `atajolab.dev`). Si el proxy naranja está activo, usar SSL "Full (strict)". Crear el registro recién cuando la app esté levantada.
+- Cloudflare: crear un registro `A presupuestos → <IP-DEL-VPS>` (o el mismo tipo que use `atajolab.com.ar`). Si el proxy naranja está activo, usar SSL "Full (strict)". Crear el registro recién cuando la app esté levantada.
 
 ## Qué hace falta para ejecutar el primer despliegue
 

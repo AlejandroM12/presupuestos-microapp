@@ -109,7 +109,7 @@ html,body{width:${f.w}px;height:${f.h}px;overflow:hidden;background:${NAVY};font
 `;
 
 function layout(c, f) {
-  const urlText = "presupuestos.atajolab.dev";
+  const urlText = "presupuestos.atajolab.com.ar";
   const brand = (x, y, size = 34) =>
     `<div class="brand" style="left:${x}px;top:${y}px;font-size:${size}px"><i>${LOGO}</i><div>Atajo<span class="lab">Lab</span> Presupuestos</div></div>`;
   const text = ({ x, w, kicker, h, sub }) => `

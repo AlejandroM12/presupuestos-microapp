@@ -14,7 +14,7 @@
 
 1. Crear una aplicación en [Mercado Pago Developers](https://www.mercadopago.com.ar/developers) (Argentina).
 2. Variables: `MERCADOPAGO_ACCESS_TOKEN` (usar primero las credenciales de **prueba**) y `MERCADOPAGO_WEBHOOK_SECRET` (clave secreta de la sección Webhooks).
-3. En Webhooks, URL `https://presupuestos.atajolab.dev/api/webhooks/mercadopago` y eventos: **Pagos** (`payment`), **Planes y suscripciones** (`subscription_preapproval`) y **cobros recurrentes** (`subscription_authorized_payment`).
+3. En Webhooks, URL `https://presupuestos.atajolab.com.ar/api/webhooks/mercadopago` y eventos: **Pagos** (`payment`), **Planes y suscripciones** (`subscription_preapproval`) y **cobros recurrentes** (`subscription_authorized_payment`).
 4. `APP_URL` debe ser `https` y público: Mercado Pago rechaza `auto_return` y `notification_url` con URLs locales (la app los omite si `APP_URL` no es https).
 
 ## Cómo se tratan los pagos

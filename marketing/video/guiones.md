@@ -4,7 +4,7 @@
 
 ## Cómo grabar el material real (15 minutos)
 
-1. Abrir `https://presupuestos.atajolab.dev/crear` en un celular (Chrome o Safari) con el brillo al máximo.
+1. Abrir `https://presupuestos.atajolab.com.ar/crear` en un celular (Chrome o Safari) con el brillo al máximo.
 2. Activar la grabación de pantalla del sistema.
 3. Cargar los datos de ejemplo de la tabla (son ficticios y los mismos de las capturas de `marketing/capturas/`).
 4. Grabar en vertical 1080×1920, 30 fps, sin notificaciones (modo «No molestar»).
@@ -46,7 +46,7 @@ Cada guion usa esa grabación más los PDF reales de `marketing/ejemplos/imagene
 | 0–3 s   | Gancho a elección (`gancho-2` para tráfico frío)    | Texto del gancho                                          |
 | 3–8 s   | Editor: nombre del negocio, logo, 3 conceptos       | «Poné tu logo y tus conceptos»                            |
 | 8–12 s  | Vista previa del presupuesto → toque en «Descargar» | «Descargalo en PDF y mandalo por WhatsApp»                |
-| 12–15 s | Pantalla final con el botón y la URL                | «Crear mi presupuesto gratis · presupuestos.atajolab.dev» |
+| 12–15 s | Pantalla final con el botón y la URL                | «Crear mi presupuesto gratis · presupuestos.atajolab.com.ar» |
 
 ## Guion de 30 segundos
 
@@ -57,7 +57,7 @@ Cada guion usa esa grabación más los PDF reales de `marketing/ejemplos/imagene
 | 8–15 s  | Editor: se llenan datos del negocio y se sube el logo    | «Con AtajoLab Presupuestos armás uno prolijo con tu logo»     |
 | 15–22 s | Conceptos con cantidades y precios; el total se calcula  | «Cantidades, precios y total, sin errores de cálculo»         |
 | 22–27 s | Vista previa → descarga del PDF → compartir por WhatsApp | «Descargalo en PDF y mandalo en un toque»                     |
-| 27–30 s | Pantalla final                                           | «Probalo gratis, sin registrarte · presupuestos.atajolab.dev» |
+| 27–30 s | Pantalla final                                           | «Probalo gratis, sin registrarte · presupuestos.atajolab.com.ar» |
 
 ## Variantes por rubro (cambiar solo el ejemplo)
 

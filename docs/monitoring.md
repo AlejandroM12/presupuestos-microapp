@@ -22,7 +22,7 @@ Alerta solo en el cambio a estado fallido y avisa cuando se recupera (no repite 
 - **Webhooks de pagos fallidos**: la app registra `webhook_failed`/`webhook_*` en logs y deja el evento en `WebhookEvent` con estado `FAILED`; no hay alerta automática. Consulta útil:
   `SELECT count(*) FROM webhook_events WHERE status = 'FAILED' AND "receivedAt" > now() - interval '1 day';`
 - **Errores de aplicación**: solo logs (`docker logs presupuestos-app`). No hay agregación de errores (Sentry u otro).
-- **Monitoreo externo de disponibilidad**: este script corre en el mismo VPS y no detecta una caída total del servidor. Recomendado: un chequeo externo gratuito (por ejemplo UptimeRobot o Better Stack) sobre `https://presupuestos.atajolab.dev/api/health`.
+- **Monitoreo externo de disponibilidad**: este script corre en el mismo VPS y no detecta una caída total del servidor. Recomendado: un chequeo externo gratuito (por ejemplo UptimeRobot o Better Stack) sobre `https://presupuestos.atajolab.com.ar/api/health`.
 - Uso de CPU/RAM: el contenedor tiene `mem_limit` de 640 MB; no hay alerta por consumo.
 
 ## Estado

@@ -49,13 +49,13 @@ Parámetros UTM:
 **Enlaces listos para copiar** (campaña `lanzamiento_01`; la lista completa de 35 combinaciones está en [`marketing/textos/enlaces-utm.md`](../marketing/textos/enlaces-utm.md)):
 
 ```text
-Instagram Ads  → https://presupuestos.atajolab.dev/?utm_source=instagram&utm_medium=paid_social&utm_campaign=lanzamiento_01
-Facebook Ads   → https://presupuestos.atajolab.dev/?utm_source=facebook&utm_medium=paid_social&utm_campaign=lanzamiento_01
-TikTok Ads     → https://presupuestos.atajolab.dev/?utm_source=tiktok&utm_medium=paid_social&utm_campaign=lanzamiento_01
-Instagram bio  → https://presupuestos.atajolab.dev/?utm_source=instagram&utm_medium=organic_social&utm_campaign=lanzamiento_01
-TikTok bio     → https://presupuestos.atajolab.dev/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=lanzamiento_01
-WhatsApp       → https://presupuestos.atajolab.dev/?utm_source=whatsapp&utm_medium=message&utm_campaign=lanzamiento_01
-AtajoLab       → https://presupuestos.atajolab.dev/?utm_source=atajolab&utm_medium=referral&utm_campaign=lanzamiento_01
+Instagram Ads  → https://presupuestos.atajolab.com.ar/?utm_source=instagram&utm_medium=paid_social&utm_campaign=lanzamiento_01
+Facebook Ads   → https://presupuestos.atajolab.com.ar/?utm_source=facebook&utm_medium=paid_social&utm_campaign=lanzamiento_01
+TikTok Ads     → https://presupuestos.atajolab.com.ar/?utm_source=tiktok&utm_medium=paid_social&utm_campaign=lanzamiento_01
+Instagram bio  → https://presupuestos.atajolab.com.ar/?utm_source=instagram&utm_medium=organic_social&utm_campaign=lanzamiento_01
+TikTok bio     → https://presupuestos.atajolab.com.ar/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=lanzamiento_01
+WhatsApp       → https://presupuestos.atajolab.com.ar/?utm_source=whatsapp&utm_medium=message&utm_campaign=lanzamiento_01
+AtajoLab       → https://presupuestos.atajolab.com.ar/?utm_source=atajolab&utm_medium=referral&utm_campaign=lanzamiento_01
 ```
 
 Para talleres, obras y técnicos, reemplazar `/` por `/para/talleres`, `/para/construccion` o `/para/tecnicos`.
@@ -109,7 +109,7 @@ cd /opt/atajolab/apps/presupuestos   # carpeta de despliegue en el VPS
 
 Pasos en cada plataforma:
 
-1. **Meta:** crear el Pixel, cargar el ID, verificar el dominio `atajolab.dev` en Business Manager, abrir Test Events y probar. En «Eventos agregados» (Aggregated Event Measurement), optimizar por `CompleteRegistration` (registro); la primera descarga de PDF se envía como `Lead` y sirve como evento de activación.
+1. **Meta:** crear el Pixel, cargar el ID, verificar el dominio `atajolab.com.ar` en Business Manager, abrir Test Events y probar. En «Eventos agregados» (Aggregated Event Measurement), optimizar por `CompleteRegistration` (registro); la primera descarga de PDF se envía como `Lead` y sirve como evento de activación.
 2. **TikTok:** crear el Pixel, cargar el ID, verificar con TikTok Pixel Helper. Optimizar por `CompleteRegistration`.
 3. **GA4:** crear la propiedad, marcar como conversiones `sign_up`, `pdf_download` y `purchase`.
 4. Los píxeles no se activan por sí solos: si el ID no está cargado, esa plataforma queda desactivada.

@@ -10,7 +10,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.argv[2] ?? "https://presupuestos.atajolab.dev";
+const BASE = process.argv[2] ?? "https://presupuestos.atajolab.com.ar";
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".frames", "editor-v2");
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

@@ -7,7 +7,7 @@ Lista de verificación para quien explota el servicio (titular: Axel Alejandro M
 | Dato | Valor |
 | --- | --- |
 | Titular | Axel Alejandro Morel (nombre comercial AtajoLab) |
-| Correo de soporte | `atajolab.tools@gmail.com` (el que publica el sitio institucional atajolab.dev) |
+| Correo de soporte | `contacto@atajolab.com.ar` (el que publica el sitio institucional atajolab.com.ar) |
 | Jurisdicción | Tribunales ordinarios de Formosa, sin perjuicio de la opción del consumidor (Ley 24.240, art. 36) |
 | Cobros | Cuenta personal de Mercado Pago (persona física); precios finales en ARS |
 | Cambios de precio | Aviso con 30 días corridos |

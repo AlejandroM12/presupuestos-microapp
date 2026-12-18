@@ -1,7 +1,7 @@
 // Enlaces de destino con UTM para cada canal y destino. Fuente única: se usa para generar
 // marketing/textos/enlaces-utm.md y en las pruebas E2E que verifican que todos funcionan.
 // El documento se genera con: node marketing/build/gen-utm-doc.mjs
-export const BASE = "https://presupuestos.atajolab.dev";
+export const BASE = "https://presupuestos.atajolab.com.ar";
 
 /** Destinos reales (todos existen y responden 200). */
 export const DESTINATIONS = [
@@ -47,7 +47,7 @@ export const CHANNELS = [
     key: "atajolab",
     source: "atajolab",
     medium: "referral",
-    nombre: "AtajoLab institucional (atajolab.dev)",
+    nombre: "AtajoLab institucional (atajolab.com.ar)",
   },
 ];
 

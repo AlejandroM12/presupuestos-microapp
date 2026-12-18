@@ -4,8 +4,8 @@
 
 ## Configuración
 
-1. Crear cuenta en [Resend](https://resend.com) y verificar el dominio `atajolab.dev` (registros SPF/DKIM en Cloudflare).
-2. Variables: `RESEND_API_KEY` y `EMAIL_FROM` (por ejemplo `AtajoLab Presupuestos <presupuestos@atajolab.dev>`).
+1. Crear cuenta en [Resend](https://resend.com) y verificar el dominio `atajolab.com.ar` (registros SPF/DKIM en Cloudflare).
+2. Variables: `RESEND_API_KEY` y `EMAIL_FROM` (por ejemplo `AtajoLab Presupuestos <presupuestos@atajolab.com.ar>`).
 
 ## Correos implementados
 

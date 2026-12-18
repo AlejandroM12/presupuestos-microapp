@@ -4,7 +4,7 @@ import { chromium, devices } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.argv[2] ?? "https://presupuestos.atajolab.dev";
+const BASE = process.argv[2] ?? "https://presupuestos.atajolab.com.ar";
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "capturas");
 
 const ITEMS = [

@@ -8,7 +8,7 @@ Estado real de cada punto, con evidencia. Estados: **Implementado**, **Probado l
 
 | Ítem | Estado | Evidencia / nota |
 | --- | --- | --- |
-| Editor, motor de cálculo, 6 diseños PDF | **Verificado en producción** (smoke) + Probado localmente | Smoke desktop/mobile en `presupuestos.atajolab.dev`; Vitest de estrés 50 conceptos |
+| Editor, motor de cálculo, 6 diseños PDF | **Verificado en producción** (smoke) + Probado localmente | Smoke desktop/mobile en `presupuestos.atajolab.com.ar`; Vitest de estrés 50 conceptos |
 | Autenticación (registro, login, reset) | **Verificado en producción** (registro/sesión/borrado) · reset email pendiente | Smoke creó y eliminó cuentas `@smoke.example`. Correo de reset **no** probado con Resend |
 | Persistencia, clientes, dashboard | Probado localmente · smoke dashboard en prod | E2E + smoke `/dashboard` |
 | Plan gratuito (3 descargas/mes, marca) | Probado localmente | Reserva atómica; smoke descargó 1 PDF final autenticado |
@@ -45,7 +45,7 @@ Estado real de cada punto, con evidencia. Estados: **Implementado**, **Probado l
 | Mercado Pago: suscripciones | Probado localmente · **Bloqueado por credenciales** | Incluye `subscription_authorized_payment` |
 | Webhook firmado + idempotencia | Probado localmente | Recepción real en el VPS pendiente de credenciales |
 | Cobros reales | **Pendiente de aprobación** | Deshabilitados a propósito (`MERCADOPAGO_*` vacío en prod) |
-| Resend (correos) | Probado localmente · **Bloqueado por credenciales** | API key independiente + `presupuestos@atajolab.dev` |
+| Resend (correos) | Probado localmente · **Bloqueado por credenciales** | API key independiente + `presupuestos@atajolab.com.ar` |
 
 ## Infraestructura
 
@@ -58,10 +58,10 @@ Estado real de cada punto, con evidencia. Estados: **Implementado**, **Probado l
 | Caddy | **Desplegado** | `sites/presupuestos.caddy`; validate + reload sin reiniciar Agendia |
 | PostgreSQL | **Desplegado** | Contenedor `presupuestos-db` (perfil `own-db`), red interna, sin puertos públicos |
 | Despliegue de la app | **Desplegado** / healthy | `presupuestos-app` Up (healthy), red `agendia-edge` |
-| DNS `presupuestos.atajolab.dev` | **Verificado en producción** | `A` → `<IP-DEL-VPS>` |
-| HTTPS / certificado | **Verificado en producción** | Let's Encrypt, CN=`presupuestos.atajolab.dev` |
+| DNS `presupuestos.atajolab.com.ar` | **Verificado en producción** | `A` → `<IP-DEL-VPS>` |
+| HTTPS / certificado | **Verificado en producción** | Let's Encrypt, CN=`presupuestos.atajolab.com.ar` |
 | Healthcheck público | **Verificado en producción** | `GET /api/health` → `{"status":"ok"}` |
-| Agendia tras el cambio | **Verificado en producción** | `https://agendia.atajolab.dev/api/health` → 200 |
+| Agendia tras el cambio | **Verificado en producción** | `https://agendia.atajolab.com.ar/api/health` → 200 |
 | Backups locales | **Desplegado** | Primer dump verificado (32 tablas); cron diario 03:15 |
 | Backups externos | **Bloqueado por credenciales** | Sin `OFFSITE_RCLONE_REMOTE` / rclone |
 | Monitoreo | **Desplegado** (sin alertas externas) | cron cada 5 min; falta `ALERT_WEBHOOK_URL` |
@@ -114,8 +114,8 @@ Estado real de cada punto, con evidencia. Estados: **Implementado**, **Probado l
 Pasos detallados de cada una en `docs/guia-integraciones.md`. Las credenciales se cargan con `./scripts/set-secret.sh` (entrada oculta), no por chat.
 
 
-1. **Mercado Pago**: app independiente; credenciales de **prueba**; webhook `https://presupuestos.atajolab.dev/api/webhooks/mercadopago`; temas `payment`, `subscription_preapproval`, `subscription_authorized_payment`. Guardar token y secreto en `/opt/atajolab/apps/presupuestos/.env` (600) y recrear el contenedor app.
-2. **Resend**: API key independiente; remitente `presupuestos@atajolab.dev`.
+1. **Mercado Pago**: app independiente; credenciales de **prueba**; webhook `https://presupuestos.atajolab.com.ar/api/webhooks/mercadopago`; temas `payment`, `subscription_preapproval`, `subscription_authorized_payment`. Guardar token y secreto en `/opt/atajolab/apps/presupuestos/.env` (600) y recrear el contenedor app.
+2. **Resend**: API key independiente; remitente `presupuestos@atajolab.com.ar`.
 3. **Backups externos**: destino (p. ej. Cloudflare R2) + `rclone.conf` + `OFFSITE_RCLONE_REMOTE` (aislado de Agendia).
 4. **Alertas**: `ALERT_WEBHOOK_URL` (ntfy/Slack/Discord) + monitor externo de `/api/health`.
 5. **Legal**: completar titular, CUIT, domicilio, plazos; revisión con asesor.

@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.argv[2] ?? "https://presupuestos.atajolab.dev";
+const BASE = process.argv[2] ?? "https://presupuestos.atajolab.com.ar";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "capturas");
 const LOGO = path.resolve(here, "..", "..", "video-src", "assets", "logo-demo.png");

@@ -22,7 +22,7 @@ Tiempo: ~30 min. Necesitás una cuenta de Mercado Pago de Argentina.
 2. En la aplicación → **Credenciales de prueba**: copiá el **Access Token de prueba** (`TEST-…`). No uses las credenciales de producción todavía.
 3. **Cuentas de prueba** (en el panel de desarrolladores): creá una cuenta *vendedor* y una *comprador* de prueba. Las tarjetas de prueba y los usuarios de prueba están en la documentación oficial de Mercado Pago ("Cuentas de prueba" / "Tarjetas de prueba").
 4. **Webhooks** → Configurar notificaciones:
-   - URL (modo de prueba): `https://presupuestos.atajolab.dev/api/webhooks/mercadopago`
+   - URL (modo de prueba): `https://presupuestos.atajolab.com.ar/api/webhooks/mercadopago`
    - Eventos: **Pagos**, **Planes y suscripciones** (`subscription_preapproval`) y **Pagos de suscripciones** (`subscription_authorized_payment`).
    - Al guardar, Mercado Pago muestra la **Clave secreta** del webhook: copiala.
 5. En el VPS: `./scripts/set-secret.sh --recreate MERCADOPAGO_ACCESS_TOKEN MERCADOPAGO_WEBHOOK_SECRET`.
@@ -40,10 +40,10 @@ Tiempo: ~30 min. Necesitás una cuenta de Mercado Pago de Argentina.
 Tiempo: ~20 min + propagación DNS.
 
 1. Cuenta en <https://resend.com> (si Agendia ya usa una, podés reutilizarla; creá una **API key distinta** para Presupuestos con permiso "Sending access" restringida al dominio).
-2. **Domains** → Add Domain → `atajolab.dev` (si ya está verificado por Agendia, no hace falta repetirlo).
+2. **Domains** → Add Domain → `atajolab.com.ar` (si ya está verificado por Agendia, no hace falta repetirlo).
 3. En **Cloudflare → DNS** agregá los registros que Resend muestra (SPF `TXT`, DKIM `TXT` `resend._domainkey`, y el `MX`/`TXT` de la ruta de retorno si los pide). Todos en **"Solo DNS"** (nube gris), nunca proxied. Sumá también `_dmarc` `TXT` `v=DMARC1; p=none; rua=mailto:<tu email>` si no existe.
 4. Esperá a que Resend marque el dominio como **Verified**.
-5. En el VPS: `./scripts/set-secret.sh --recreate RESEND_API_KEY EMAIL_FROM` con `EMAIL_FROM` = `AtajoLab Presupuestos <presupuestos@atajolab.dev>`.
+5. En el VPS: `./scripts/set-secret.sh --recreate RESEND_API_KEY EMAIL_FROM` con `EMAIL_FROM` = `AtajoLab Presupuestos <presupuestos@atajolab.com.ar>`.
 6. Prueba controlada: registrá una cuenta con **tu propio email** y usá "Olvidé mi contraseña". Debe llegar el correo con enlace válido 1 hora. No enviar a terceros.
 7. Verificá SPF/DKIM/DMARC en el encabezado del mensaje recibido (Gmail → "Mostrar original").
 
@@ -78,9 +78,9 @@ Recomendado: **Cloudflare R2** (ya usás Cloudflare; el plan gratuito alcanza: 1
 
 El script del VPS no detecta una caída total del servidor. Agregá un chequeo externo gratuito:
 
-1. <https://uptimerobot.com> (plan gratuito, intervalo de 5 min) → Add Monitor → **HTTP(s)**: `https://presupuestos.atajolab.dev/api/health`, con palabra clave `"status":"ok"`.
+1. <https://uptimerobot.com> (plan gratuito, intervalo de 5 min) → Add Monitor → **HTTP(s)**: `https://presupuestos.atajolab.com.ar/api/health`, con palabra clave `"status":"ok"`.
 2. Contacto de alerta: tu email (y opcionalmente el mismo webhook de ntfy).
-3. Opcional: lo mismo para `https://presupuestos.atajolab.dev/` (landing).
+3. Opcional: lo mismo para `https://presupuestos.atajolab.com.ar/` (landing).
 
 ## 6. Información legal
 
